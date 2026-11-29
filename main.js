@@ -253,6 +253,7 @@ const A = {
   rDay: el => { const i = parseInt(el.dataset.v, 10), a = S.settings.remindDays, k = a.indexOf(i); if (k >= 0) a.splice(k, 1); else a.push(i); save(); render(); },
   ics: () => { if (!S.settings.remindDays.length) { toast('曜日を選んでください'); return; } icsDownload(); toast('開いたらカレンダーに追加してください'); },
   backup: async () => { await doBackup(); render(); },
+  gasPush: () => gasPush(true), gasPull: () => gasPull(), gasCopy: () => gasCopy(),
   fsaPick: () => fsaPick(), fsaClear: () => fsaClear(), fsaLoad: () => fsaLoad(),
   saveNow: () => { save(); render(); toast('保存しました'); },
   demoOn: () => { seedDemo(); render(); toast('サンプルを追加しました'); },
@@ -282,6 +283,8 @@ const I = {
   dur: el => { const d = el.dataset.d, w = S.work[d]; if (!w) return; const m = clamp(Math.round(num(el.value, 0)), 0, 600), ms = m * 60000; w.dur = ms; if (w.astart) w.astart = Date.now() - ms;
     if (S.sw && S.sw.d === d) S.sw.acc = S.sw.run ? Math.max(0, ms - Math.max(0, Date.now() - S.sw.t0)) : ms; /* 計測と同じ値に合わせる */
     saveSoon(); },
+  gasUrl: el => { GAS.url = el.value.trim(); gasCfg(); },
+  gasKey: el => { GAS.key = el.value.trim(); gasCfg(); },
   pq: el => { topSh().q = el.value; _focus = { sel: '[data-i=pq]', pos: el.selectionStart }; render(); },
   exq: el => { V.exq = el.value; _focus = { sel: '[data-i=exq]', pos: el.selectionStart }; render(); },
   goal: el => { const v = num(el.value); if (v > 0) S.goals[el.dataset.id] = v; else delete S.goals[el.dataset.id]; saveSoon(); },
@@ -309,6 +312,7 @@ const C = {
   restAfter: el => { S.settings.restAfter = parseInt(el.value, 10); save(); },
   goalAdd: el => { if (el.value) { S.goals[el.value] = Math.max(S.goals[el.value] || 0, 100); save(); render(); } },
   durc: () => render(),
+  gasAuto: el => { GAS.auto = el.checked; gasCfg(); if (GAS.auto) { GAS.dirty = true; gasPush(true); } },
   fsaAuto: el => fsaAutoSet(el.checked),
   import: el => {
     const f = el.files && el.files[0]; if (!f) return;
