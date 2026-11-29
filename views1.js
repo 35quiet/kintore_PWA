@@ -16,6 +16,7 @@ const IC = {
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  undo: '<path d="M3 7v6h6M3 13a9 9 0 1 0 3-7"/>',
   send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
   dumb: '<path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/>',
@@ -157,7 +158,10 @@ function viewHome() {
   B.goal = bigRings();
   B.quick = '<section class="card quick"><button class="qb" data-a="sheet" data-t="food">' + ico('meat') + 'たんぱく質 ' + foodTotal(t) + '/' + proteinGoal() + 'g</button><button class="qb" data-a="sheet" data-t="report">' + ico('rep') + '週・月レポート</button></section>';
   B.info = '<div class="info"><div class="it">INFORMATION</div>' + INFO.map(x => '<div><span>' + x[0] + '</span>' + esc(x[1]) + '</div>').join('') + '</div>';
-  S.settings.homeOrder.forEach(k => { if (!S.settings.homeHide.includes(k) && B[k]) h += B[k]; });
+  const ed = !!V.homeEdit, hid = S.settings.homeHide;
+  h += ed ? '<div class="hed on"><div><b>ホームを編集中</b><small class="mut">つまんで並べ替え、×で非表示</small></div><button class="btn sm pri" data-a="homeEdit">完了</button></div>' : '<div class="hed"><button class="lnk" data-a="homeEdit">' + ico('drag') + '並べ替え・削除</button></div>';
+  S.settings.homeOrder.forEach(k => { if (!hid.includes(k) && B[k]) h += ed ? '<div class="hw" data-id="' + k + '"><span class="hdg" data-hdrag aria-label="ドラッグで並べ替え">' + ico('drag') + '</span><button class="hx" data-a="homeHide" data-id="' + k + '" aria-label="非表示にする">' + ico('x') + '</button><div class="hwb">' + B[k] + '</div></div>' : B[k]; });
+  if (ed && hid.filter(k => HOME_NAMES[k]).length) h += '<section class="card"><div class="ct">非表示のセクション</div><div class="chips wrap">' + hid.filter(k => HOME_NAMES[k]).map(k => '<button class="fc" data-a="homeShow" data-id="' + k + '">' + ico('plus') + HOME_NAMES[k] + '</button>').join('') + '</div></section>';
   if (!isStandalone() && !S.settings.hideInstall) h += '<section class="card inst"><b>ホーム画面に追加しましょう</b><p class="mut">Safariの共有ボタン →「ホーム画面に追加」で、アプリのように全画面で使えます。</p><button class="btn" data-a="hideInstall">閉じる</button></section>';
   return h + '<div class="sp"></div></div></div>';
 }
@@ -203,7 +207,7 @@ function viewCal() {
 }
 function dayDetail(d) {
   const w = S.work[d], t = ymd();
-  let h = '<section class="card"><div class="ct"><span' + (wDone(w) && d !== t ? ' data-lp="dupDay" data-d="' + d + '" title="長押しで今日に複製"' : '') + '>' + fmtMD(d) + (d === t ? '(今日)' : '') + '</span><span class="dn2"><button class="ib sm" data-a="selDay" data-v="-1" aria-label="前の日">' + ico('left') + '</button><button class="ib sm" data-a="selDay" data-v="1" aria-label="次の日">' + ico('right') + '</button></span></div>';
+  let h = '<section class="card' + (V.slide ? ' sl-' + V.slide : '') + '"><div class="ct"><span' + (wDone(w) && d !== t ? ' data-lp="dupDay" data-d="' + d + '" title="長押しで今日に複製"' : '') + '>' + fmtMD(d) + (d === t ? '(今日)' : '') + '</span><span class="dn2"><button class="ib sm" data-a="selDay" data-v="-1" aria-label="前の日">' + ico('left') + '</button><button class="ib sm" data-a="selDay" data-v="1" aria-label="次の日">' + ico('right') + '</button></span></div>';
   if (wDone(w)) {
     const st = dayStats(d);
     h += '<div class="stats"><div><b>' + st.ex + '</b><small>種目</small></div><div><b>' + st.sets + '</b><small>セット</small></div><div><b>' + fmtN(st.vol) + '</b><small>kg</small></div><div><b>' + (st.min ? Math.round(st.min) : '-') + '</b><small>分</small></div><div><b>' + (st.rpe ? st.rpe.toFixed(1) : '-') + '</b><small>RPE</small></div></div>';
@@ -249,11 +253,11 @@ function vsLast(e, d) {
 function viewWorkout(sh) {
   const d = sh.d, w = ensureDay(d), live = S.active && S.active.d === d, t = ymd();
   let h = '<header class="hd">' + backBtn('closeWork') + '<div class="ht"><b>' + fmtMD(d) + (d === t ? ' のトレーニング' : ' の記録') + '</b><small id="wkEl">' + (w.astart ? ico('timer', 'sm') + '経過 ' + fmtDur(autoMs(w)) : (w.dur ? ico('timer', 'sm') + '所要 ' + fmtMin(w.dur / 60000) : (live ? '' : '時間は未計測'))) + '</small></div><button class="btn pri sm" data-a="finish">' + (live ? '終了' : '完了') + '</button></header><div class="scroll"><div class="pad">';
-  h += '<section class="card durc"><label><span>' + ico('timer') + '所要時間</span><span class="durf"><input type="number" inputmode="numeric" min="0" max="600" step="1" placeholder="-" value="' + (w.dur ? Math.round(w.dur / 60000) : '') + '" data-i="dur" data-c="durc" data-d="' + d + '" aria-label="所要時間(分)"><i>分</i></span></label></section>';
+  h += '<section class="card durc"><label><span>' + ico('timer') + '所要時間</span><span class="durf"><input type="number" inputmode="numeric" min="0" max="600" step="1" placeholder="-" value="' + (w.dur ? Math.round(w.dur / 60000) : '') + '" data-i="dur" data-c="durc" data-d="' + d + '" aria-label="所要時間(分)"><i>分</i></span></label>' + ((V.undo && V.undo[d] && V.undo[d].length) ? '<button class="lnk undo" data-a="undo">' + ico('undo') + '元に戻す</button>' : '') + '</section>';
   if (!w.entries.length) h += '<div class="empty big">種目を追加して記録を始めましょう</div>';
   w.entries.forEach((e, ei) => {
     const ex = entryEx(e);
-    h += '<section class="card en"><div class="eh">' + partDot(ex.parts[0], 1) + '<div class="en-t"><b>' + esc(ex.name) + '</b><small>' + ex.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[ex.equip] + ' ・ 休憩' + exRest(ex) + '秒</small></div><button class="ib sm" data-a="delEntry" data-ei="' + ei + '" aria-label="種目を削除">' + ico('trash') + '</button></div><div class="vsr">' + vsLast(e, d) + '</div>' + (V.delAsk === ei ? '<div class="delask">' + swpHtml('delEntryOk', 'スワイプして種目を削除') + '<button class="lnk" data-a="delCancel">やめる</button></div>' : '');
+    h += '<section class="card en" data-ei="' + ei + '"><div class="eh"><span class="xh" data-xdrag aria-label="ドラッグで種目を並べ替え">' + ico('drag') + '</span>' + partDot(ex.parts[0], 1) + '<div class="en-t"><b>' + esc(ex.name) + '</b><small>' + ex.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[ex.equip] + ' ・ 休憩' + exRest(ex) + '秒</small></div><button class="ib sm" data-a="delEntry" data-ei="' + ei + '" aria-label="種目を削除">' + ico('trash') + '</button></div><div class="vsr">' + vsLast(e, d) + '</div>' + (V.delAsk === ei ? '<div class="delask">' + swpHtml('delEntryOk', 'スワイプして種目を削除') + '<button class="lnk" data-a="delCancel">やめる</button></div>' : '');
     h += '<div class="sh"><span>#</span><span>' + (ex.type === 'wr' ? 'kg' : '') + '</span><span>' + (ex.type === 'time' ? '秒' : '回') + '</span><span>RPE</span></div>';
     const lastS = lastSession(e.ex, d);
     e.sets.forEach((s, si) => {

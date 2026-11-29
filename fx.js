@@ -37,7 +37,7 @@ function swpHtml(act, label) { return '<div class="swp" data-swp="' + act + '"><
   document.addEventListener('pointerup', endSw); document.addEventListener('pointercancel', endSw);
   /* 引っ張って更新: 画面の一番上で下へ引っ張る */
   let pr = null; const ind = document.createElement('div'); ind.className = 'ptr'; ind.innerHTML = ico('timer'); document.body.appendChild(ind);
-  document.addEventListener('touchstart', ev => { const sc = ev.target.closest('.scroll'); if (!sc || sc.scrollTop > 0 || ev.target.closest('input,select,.dh,.swp') || (typeof topSh === 'function' && topSh())) { pr = null; return; } pr = { y: ev.touches[0].clientY, x: ev.touches[0].clientX, d: 0 }; }, { passive: true });
+  document.addEventListener('touchstart', ev => { const sc = ev.target.closest('.scroll'); if (!sc || sc.scrollTop > 0 || ev.target.closest('input,select,.dh,.swp,[data-xdrag],[data-hdrag]') || (typeof topSh === 'function' && topSh())) { pr = null; return; } pr = { y: ev.touches[0].clientY, x: ev.touches[0].clientX, d: 0 }; }, { passive: true });
   document.addEventListener('touchmove', ev => { if (!pr) return; const dy = ev.touches[0].clientY - pr.y, dx = Math.abs(ev.touches[0].clientX - pr.x); if (dy < 0 || dx > dy) { pr.d = 0; ind.style.opacity = 0; return; } pr.d = Math.min(90, dy * 0.5); ind.style.opacity = Math.min(1, pr.d / 40); ind.style.transform = 'translate(-50%,' + (pr.d - 30) + 'px) rotate(' + (pr.d * 4) + 'deg)'; }, { passive: true });
   document.addEventListener('touchend', () => { if (!pr) return; const go = pr.d >= 45; pr = null; ind.style.opacity = 0; ind.style.transform = 'translate(-50%,-30px)'; if (go) { if (typeof render === 'function') render(); toast('更新しました'); } }, { passive: true });
   /* 長押し(0.55秒)で複製: data-lp に操作名 */
@@ -47,3 +47,18 @@ function swpHtml(act, label) { return '<div class="swp" data-swp="' + act + '"><
   ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { if (lp) { clearTimeout(lp.t); lp = null; } }));
   document.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-lp]')) ev.preventDefault(); });
 })();
+/* 汎用ドラッグ並べ替え(ハンドルをつまんで上下に動かす) */
+function fxDrag(handleSel, itemSel, onDone) {
+  let d = null;
+  document.addEventListener('pointerdown', ev => { const h = ev.target.closest(handleSel); if (!h) return; const it = h.closest(itemSel); if (!it) return; d = { it, list: it.parentNode }; it.classList.add('dragx'); try { h.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); });
+  document.addEventListener('pointermove', ev => {
+    if (!d) return;
+    const y = ev.clientY, items = Array.prototype.filter.call(d.list.children, x => x !== d.it && x.matches(itemSel));
+    const nxt = items.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; });
+    if (nxt) { if (d.it.nextElementSibling !== nxt) d.list.insertBefore(d.it, nxt); } else if (items.length) { const last = items[items.length - 1]; if (last.nextElementSibling !== d.it) last.after(d.it); }
+  });
+  const end = () => { if (!d) return; const x = d; d = null; x.it.classList.remove('dragx'); onDone(Array.prototype.filter.call(x.list.children, c => c.matches(itemSel))); };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+}
+fxDrag('[data-xdrag]', '.card.en', els => dragEntries(els));
+fxDrag('[data-hdrag]', '.hw', els => dragHome(els));

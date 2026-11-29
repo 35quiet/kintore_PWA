@@ -11,7 +11,7 @@ function viewGraph() {
   const rf = rangeFrom(), tn = ymd(), t0 = Object.keys(S.work).sort()[0] || addD(tn, -29);
   let h = '<header class="hd"><div class="ht l"><b>成長グラフ</b></div></header><div class="scroll"><div class="pad">' + rngSeg();
   if (!ids.length && !Object.keys(S.body).length) h += '<section class="card"><div class="empty big">記録がたまるとここに成長が表示されます。<br>設定 → デモデータで見た目を試せます。</div></section>';
-  h += partWeekCard();
+  h += partWeekCard() + partPbCard();
   if (V.gex) {
     const ex = exById(V.gex), pbs = pbEvents().filter(p => p.ex === V.gex).map(p => p.d);
     const pts = e1Series(V.gex).filter(p => p.d >= rf).map(p => ({ d: p.d, v: p.v, pb: pbs.includes(p.d) }));
@@ -248,19 +248,38 @@ function viewStreak() {
 
 function bmiOf(w) { const h = S.settings.height; return (w > 0 && h > 0) ? (Math.round(w / Math.pow(h / 100, 2) * 10) / 10) : ''; }
 
-/* ---------- 部位ごとの週間ボリューム比較 ---------- */
+/* ---------- 部位ごとのボリューム比較(週・月) ---------- */
 function partWeekCard() {
-  const t = ymd(), mon = addD(t, -((dow(t) + 6) % 7)), pm = addD(mon, -7), cur = {}, prv = {}, cs = {}, ps = {};
+  const t = ymd(), m = V.pmode === 'm' ? 'm' : 'w', cur = {}, prv = {}, cs = {}, ps = {};
+  let c0, c1, p0, p1;
+  if (m === 'w') { c0 = addD(t, -((dow(t) + 6) % 7)); c1 = addD(c0, 6); p0 = addD(c0, -7); p1 = addD(c0, -1); }
+  else { const y = +t.slice(0, 4), mo = +t.slice(5, 7), pm = new Date(y, mo - 2, 1); c0 = t.slice(0, 7) + '-01'; c1 = t.slice(0, 7) + '-31'; p0 = pm.getFullYear() + '-' + pad(pm.getMonth() + 1) + '-01'; p1 = pm.getFullYear() + '-' + pad(pm.getMonth() + 1) + '-31'; }
   for (const d of Object.keys(S.work)) {
-    const tgt = d >= mon && d <= addD(mon, 6) ? [cur, cs] : (d >= pm && d < mon ? [prv, ps] : null); if (!tgt) continue;
+    const tgt = d >= c0 && d <= c1 ? [cur, cs] : (d >= p0 && d <= p1 ? [prv, ps] : null); if (!tgt) continue;
     for (const e of S.work[d].entries) { const ex = entryEx(e), p = ex.parts[0]; for (const s of e.sets) if (isDone(s)) { tgt[1][p] = (tgt[1][p] || 0) + 1; if (ex.type === 'wr') tgt[0][p] = (tgt[0][p] || 0) + (s.kg || 0) * (s.reps || 0); } }
   }
+  const nm = m === 'w' ? ['今週', '先週'] : ['今月', '先月'];
+  const seg = '<div class="seg sm2"><button class="' + (m === 'w' ? 'on' : '') + '" data-a="pmode" data-v="w">週</button><button class="' + (m === 'm' ? 'on' : '') + '" data-a="pmode" data-v="m">月</button></div>';
+  const head = '<section class="card"><div class="ct">' + ico('chart') + '部位ごとのボリューム比較</div>' + seg;
   const mx = Math.max(1, ...MAIN_PARTS.map(p => Math.max(cur[p] || 0, prv[p] || 0)));
-  if (!MAIN_PARTS.some(p => cs[p] || ps[p])) return '<section class="card"><div class="ct">' + ico('chart') + '部位ごとの週間ボリューム</div><p class="mut sm">今週と先週の記録がたまると、部位ごとに比べられます。</p></section>';
-  let h = '<section class="card"><div class="ct">' + ico('chart') + '部位ごとの週間ボリューム</div><div class="pwk">';
+  if (!MAIN_PARTS.some(p => cs[p] || ps[p])) return head + '<p class="mut sm">' + nm[0] + 'と' + nm[1] + 'の記録がたまると、部位ごとに比べられます。</p></section>';
+  let h = head + '<div class="pwk">';
   for (const p of MAIN_PARTS) {
     const c = cur[p] || 0, v = prv[p] || 0, d = c - v;
     h += '<div class="pwr"><b>' + partDot(p, 1) + PN[p] + '</b><div class="pwb"><i class="a" style="width:' + (c / mx * 100).toFixed(1) + '%;background:' + pcol(p) + '"></i><span>' + (c ? fmtN(c) : '-') + '</span></div><div class="pwb"><i class="b" style="width:' + (v / mx * 100).toFixed(1) + '%;background:' + pcol(p) + '"></i><span>' + (v ? fmtN(v) : '-') + '</span></div><small>' + (cs[p] || 0) + '/' + (ps[p] || 0) + 'セット' + ((c || v) ? ' <em class="' + (d > 0 ? 'up' : d < 0 ? 'dn' : 'eq') + '">' + (d > 0 ? '+' : '') + fmtN(d) + '</em>' : '') + '</small></div>';
   }
-  return h + '</div><small class="mut">濃い棒が今週、薄い棒が先週(kg×回の合計)。右はセット数(今週/先週)と先週との差。重量を使わない種目は、セット数だけに入ります。</small></section>';
+  return h + '</div><small class="mut">濃い棒が' + nm[0] + '、薄い棒が' + nm[1] + '(kg×回の合計)。右はセット数(' + nm[0] + '/' + nm[1] + ')と' + nm[1] + 'との差。重量を使わない種目は、セット数だけに入ります。</small></section>';
+}
+/* ---------- 自己ベストの推移の一覧 ---------- */
+function partPbCard() {
+  const evs = pbEvents(), by = {};
+  for (const e of evs) (by[e.ex] = by[e.ex] || []).push(e);
+  const ids = Object.keys(by).filter(id => exById(id)).sort((a, b) => by[b].length - by[a].length);
+  let h = '<section class="card"><div class="ct">' + ico('star') + '自己ベストの推移</div>';
+  if (!ids.length) return h + '<p class="mut sm">自己ベストを更新すると、ここに推移が並びます(重量を使う種目が対象)。</p></section>';
+  h += '<div class="pbs">';
+  for (const id of ids) { const l = by[id], f = l[0], z = l[l.length - 1];
+    h += '<div class="pbi"><b>' + esc(exById(id).name) + '</b><span>' + fmtKg(f.prev) + ' → <strong>' + fmtKg(z.v) + '</strong>kg</span><small>' + l.length + '回更新 ・ 最新 ' + fmtMD(z.d).replace(/\(.\)/, '') + '</small></div>'; }
+  h += '</div><div class="ct sub">最近の更新</div><div class="pbl">' + evs.slice().reverse().slice(0, 10).map(e => '<div><span>' + fmtMD(e.d).replace(/\(.\)/, '') + '</span><b>' + esc(exById(e.ex) ? exById(e.ex).name : '') + '</b><em>' + fmtKg(e.prev) + ' → ' + fmtKg(e.v) + '</em></div>').join('') + '</div><small class="mut">数字は推定1RM(kg)。一番上は更新回数の多い順です。</small></section>';
+  return h;
 }

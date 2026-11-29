@@ -53,14 +53,15 @@ function beep(seq) {
 
 /* ---------- PB 演出 ---------- */
 function showPB(name, v, prev) {
-  beep([660, 880, 1100]);
-  try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) {}
+  beep([660, 880, 1100, 1320, 1760]);
+  try { navigator.vibrate && navigator.vibrate([80, 40, 80, 40, 200]); } catch (e) {}
   const el = $('#pb'); if (!el) return;
   let c = '';
-  for (let i = 0; i < 28; i++) c += '<i style="left:' + Math.round(Math.random() * 100) + '%;background:' + PALETTE[i % PALETTE.length] + ';animation-delay:' + (Math.random() * 0.5).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random()).toFixed(2) + 's"></i>';
+  for (let i = 0; i < 90; i++) { const w = 6 + Math.round(Math.random() * 8); c += '<i style="left:' + Math.round(Math.random() * 100) + '%;width:' + w + 'px;height:' + Math.round(w * (0.8 + Math.random())) + 'px;background:' + PALETTE[i % PALETTE.length] + ';border-radius:' + (i % 3 ? '2px' : '50%') + ';animation-delay:' + (Math.random() * 0.9).toFixed(2) + 's;animation-duration:' + (1.8 + Math.random() * 1.4).toFixed(2) + 's"></i>'; }
+  c += '<u class="pbf"></u><u class="pbr"></u><u class="pbr r2"></u>';
   el.innerHTML = '<div class="pbc" data-a="pbClose" role="alert">' + c + '<div class="pbb"><div class="pbt">' + ico('star') + '</div><b>自己ベスト更新!</b><span>' + esc(name) + '</span><em>推定1RM ' + fmtKg(prev) + ' → ' + fmtKg(v) + 'kg</em><small>タップで閉じる</small></div></div>';
   el.classList.add('on');
-  clearTimeout(showPB._t); showPB._t = setTimeout(() => el.classList.remove('on'), 4200);
+  clearTimeout(showPB._t); showPB._t = setTimeout(() => el.classList.remove('on'), 5200);
 }
 
 /* ---------- 休憩タイマー ---------- */
@@ -131,6 +132,28 @@ function closeWork() {
   if (d && S.work[d] && !S.work[d].entries.length && !S.work[d].dur) delete S.work[d];
   V.stack = V.stack.filter(x => x.t !== 'work' && x.t !== 'pick'); save(); render();
 }
+function setSel(d) { /* 日付切り替え: 進む時は右から、戻る時は左からスライドして入る */
+  V.slide = d > V.sel ? 'l' : d < V.sel ? 'r' : null; V.sel = d; V.cm = V.sel.slice(0, 7); render(); setTimeout(() => { V.slide = null; }, 400);
+}
+/* ---------- 元に戻す ---------- */
+function pushUndo(d) { if (!d || !S.work[d]) return; V.undo = V.undo || {}; const a = V.undo[d] = V.undo[d] || [], sn = JSON.stringify(S.work[d]); if (a[a.length - 1] !== sn) { a.push(sn); if (a.length > 30) a.shift(); } }
+function doUndo() {
+  const d = curD(); if (!d || !V.undo || !V.undo[d]) return;
+  const a = V.undo[d], now = JSON.stringify(S.work[d]); let sn = null;
+  while (a.length) { const x = a.pop(); if (x !== now) { sn = x; break; } }
+  if (!sn) { toast('これ以上は戻せません'); render(); return; }
+  S.work[d] = JSON.parse(sn); save(); render(); toast('元に戻しました');
+}
+function dragEntries(els) {
+  const d = curD(), w = d && S.work[d]; if (!w) return;
+  const order = els.map(e => +e.dataset.ei); if (order.every((v, i) => v === i) || order.length !== w.entries.length) return;
+  pushUndo(d); w.entries = order.map(i => w.entries[i]); save(); render();
+}
+function dragHome(els) {
+  const vis = els.map(e => e.dataset.id), o = S.settings.homeOrder, hid = S.settings.homeHide; let k = 0;
+  S.settings.homeOrder = o.map(id => (hid.includes(id) || !B_has(id)) ? id : vis[k++] || id); save(); render();
+}
+function B_has(id) { return !!document.querySelector('.hw[data-id="' + id + '"]'); }
 function pickToggle(id) {
   const sh = topSh();
   if (sh.mode === 'routine') {
@@ -139,7 +162,7 @@ function pickToggle(id) {
     r.parts = r.exIds.map(x => exById(x)).filter(Boolean).map(e => e.parts[0]).filter((p, k, a) => a.indexOf(p) === k);
     save(); render(); return;
   }
-  const w = ensureDay(sh.d), i = w.entries.findIndex(e => e.ex === id);
+  const w = ensureDay(sh.d), i = w.entries.findIndex(e => e.ex === id); pushUndo(sh.d);
   if (i >= 0) { if (w.entries[i].sets.some(isDone)) { toast('記録済みの種目は外せません'); return; } w.entries.splice(i, 1); }
   else addEntry(sh.d, id);
   save(); render();
@@ -182,13 +205,13 @@ const A = {
   calNext: () => { const [y, m] = V.cm.split('-').map(Number), d = new Date(y, m, 1); V.cm = ymd(d).slice(0, 7); render(); },
   hcSel: el => { V.sel = el.dataset.d; V.cm = el.dataset.d.slice(0, 7); V.tab = 'hist'; V.hist = 'cal'; V._ms = 0; V._skip = 1; render(); },
   histMode: el => { V.hist = el.dataset.v; V._ms = 0; V._skip = 1; render(); },
-  selDay: el => { V.sel = addD(V.sel, parseInt(el.dataset.v, 10)); V.cm = V.sel.slice(0, 7); render(); },
+  selDay: el => { setSel(addD(V.sel, parseInt(el.dataset.v, 10))); },
   rng: el => { V.rng = el.dataset.v; render(); },
   themeColor: el => { S.settings.themeColor = el.dataset.v; save(); render(); },
   rmGoal: el => { const e = e1rm(num(V.rmkg), Math.round(num(V.rmreps))); if (!(e > 0)) return; const id = V.rmex || 'bench', v = el.dataset.v === '5' ? Math.round(e * 1.05 / 2.5) * 2.5 : Math.round(e * 2) / 2; S.goals[id] = v; save(); render(); toast(exById(id).name + 'の目標を ' + fmtKg(v) + 'kg にしました'); },
   ordMove: el => { const o = S.settings.homeOrder, i = o.indexOf(el.dataset.id), j = i + parseInt(el.dataset.v, 10); if (i < 0 || j < 0 || j >= o.length) return; o.splice(j, 0, o.splice(i, 1)[0]); save(); render(); },
   ordReset: () => { S.settings.homeOrder = HOME_IDS.slice(); S.settings.homeHide = []; save(); render(); },
-  calSel: el => { V.sel = el.dataset.d; render(); },
+  calSel: el => { setSel(el.dataset.d); },
   startToday: el => startToday(el.dataset.m),
   swToggle: () => swToggle(), swReset: () => swReset(),
   cont: () => { if (S.active) push({ t: 'work', d: S.active.d }); },
@@ -226,12 +249,17 @@ const A = {
     S.custom = S.custom.filter(e => e.id !== id); delete S.fav[id]; delete S.goals[id]; _exCache = null; save(); pop();
   },
   exReset: () => { delete S.exOv[topSh().id]; save(); pop(); },
-  addSet: el => { const e = curWork().entries[dnum(el)], l = e.sets[e.sets.length - 1]; e.sets.push(S.settings.prefill === 'blank' ? { kg: 0, reps: 0, rpe: null } : { kg: l ? l.kg : 0, reps: l ? l.reps : 10, rpe: null }); V.newSet = { ei: dnum(el), si: e.sets.length - 1 }; save(); render(); setTimeout(() => { V.newSet = null; }, 500); },
-  delSet: el => { const e = curWork().entries[dnum(el)]; if (e.sets.length > 1) { e.sets.pop(); save(); render(); } },
+  addSet: el => { pushUndo(curD()); const e = curWork().entries[dnum(el)], l = e.sets[e.sets.length - 1]; e.sets.push(S.settings.prefill === 'blank' ? { kg: 0, reps: 0, rpe: null } : { kg: l ? l.kg : 0, reps: l ? l.reps : 10, rpe: null }); V.newSet = { ei: dnum(el), si: e.sets.length - 1 }; save(); render(); setTimeout(() => { V.newSet = null; }, 500); },
+  delSet: el => { pushUndo(curD()); const e = curWork().entries[dnum(el)]; if (e.sets.length > 1) { e.sets.pop(); save(); render(); } },
   delEntry: el => { V.delAsk = dnum(el); render(); },
+  undo: () => doUndo(),
+  homeEdit: () => { V.homeEdit = !V.homeEdit; render(); },
+  homeHide: el => { const h = S.settings.homeHide, k = el.dataset.id; if (!h.includes(k)) h.push(k); save(); render(); toast('非表示にしました(下の一覧から戻せます)'); },
+  homeShow: el => { const h = S.settings.homeHide, i = h.indexOf(el.dataset.id); if (i >= 0) h.splice(i, 1); save(); render(); },
+  pmode: el => { V.pmode = el.dataset.v === 'm' ? 'm' : 'w'; render(); },
   delCancel: () => { V.delAsk = null; render(); },
-  delEntryOk: () => { const w = curWork(), i = V.delAsk; V.delAsk = null; if (w && w.entries[i]) { w.entries.splice(i, 1); save(); } render(); toast('種目を削除しました'); },
-  dupSet: el => { const e = curWork().entries[dnum(el)], i = dsi(el), s = e.sets[i]; if (!s) return; e.sets.splice(i + 1, 0, { kg: s.kg, reps: s.reps, rpe: s.rpe }); V.newSet = { ei: dnum(el), si: i + 1 }; save(); render(); setTimeout(() => { V.newSet = null; }, 500); toast('セットを複製しました'); },
+  delEntryOk: () => { pushUndo(curD()); const w = curWork(), i = V.delAsk; V.delAsk = null; if (w && w.entries[i]) { w.entries.splice(i, 1); save(); } render(); toast('種目を削除しました'); },
+  dupSet: el => { pushUndo(curD()); const e = curWork().entries[dnum(el)], i = dsi(el), s = e.sets[i]; if (!s) return; e.sets.splice(i + 1, 0, { kg: s.kg, reps: s.reps, rpe: s.rpe }); V.newSet = { ei: dnum(el), si: i + 1 }; save(); render(); setTimeout(() => { V.newSet = null; }, 500); toast('セットを複製しました'); },
   dupDay: el => { if (confirm('この日の内容を、今日の記録として複製しますか?')) A.copyToToday(el); },
   tAdd: () => { if (S.timer) { S.timer.end += 15000; S.timer.total += 15; save(); render(); } },
   tSkip: () => { S.timer = null; save(); render(); },
@@ -334,13 +362,14 @@ function init() {
   root.addEventListener('click', ev => { unlockAudio(); const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return; const f = A[el.dataset.a]; if (f) { ev.preventDefault(); f(el, ev); } });
   root.addEventListener('input', ev => { const el = ev.target.closest('[data-i]'); if (el && I[el.dataset.i]) I[el.dataset.i](el); });
   root.addEventListener('change', ev => { const rp = ev.target.closest('[data-i="reps"]'); if (rp) repsDone(dnum(rp), dsi(rp)); const el = ev.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el); });
+  root.addEventListener('focusin', ev => { const el = ev.target.closest('[data-i=kg],[data-i=reps],[data-c=rpe],[data-i=dur]'); if (el && curD()) pushUndo(curD()); });
   let sx = 0, sy = 0, st0 = 0;
   root.addEventListener('touchstart', ev => { const t = ev.touches[0]; sx = t.clientX; sy = t.clientY; st0 = Date.now(); }, { passive: true });
   root.addEventListener('touchend', ev => {
     if (V.tab !== 'hist' || (V.hist || 'cal') !== 'cal' || topSh() || ev.target.closest('input,select,.dh')) return;
     const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Date.now() - st0 > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-    V.sel = addD(V.sel, dx < 0 ? 1 : -1); V.cm = V.sel.slice(0, 7); render();
+    setSel(addD(V.sel, dx < 0 ? 1 : -1));
   }, { passive: true });
   let dr = null;
   root.addEventListener('pointerdown', ev => { const hd = ev.target.closest('[data-drag]'); if (!hd) return; const li = hd.closest('.oi'); dr = { li, list: li.parentNode }; li.classList.add('drag'); try { hd.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); });
