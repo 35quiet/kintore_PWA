@@ -246,3 +246,10 @@ button.hs1{font:inherit;color:#fff;position:relative;width:100%}
 @keyframes hring{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}to{box-shadow:0 0 0 14px transparent}}
 .pinr{align-items:center}.pinr .pl{color:var(--warn);display:grid;place-items:center;flex:none;padding:0 2px}
 .pi.pin{background:color-mix(in srgb,var(--warn) 9%,var(--card));box-shadow:inset 3px 0 0 var(--warn)}
+
+/* ---- v2.2.1: カレンダーのセルを列幅いっぱいに固定(選択日だけ大きくなるズレを防ぐ) ---- */
+.grid>.dc{width:100%;min-width:0;box-sizing:border-box;justify-self:stretch;align-self:stretch;overflow:visible}.calwrap .grid>.dc{overflow:hidden}
+.dc.sel,.dc.today{transform:none;border:0}.dc.today:not(.sel){outline-offset:-2px}.dc.sel{outline:2px solid var(--acc);outline-offset:-2px}
+
+.sx{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.sx input,.sx textarea{-webkit-user-select:text;user-select:text}.sx.hph{opacity:.28}
+.hs1.t-goal .hkvw{min-height:40px}.hs1.t-goal .hkv i{font-size:10.5px}

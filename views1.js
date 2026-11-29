@@ -86,19 +86,15 @@ function heroCard(id, ctx) {
     else inner = '<div class="hparts">' + ps.map(p => '<span><i style="background:' + pcol(p) + '"></i>' + PN[p] + '</span>').join('') + '</div><em>' + ps.map(p => PN[p] + (rec[p].never ? ' 未記録' : ' ' + rec[p].days + '日ぶり')).join(' / ') + '</em>';
     return wrap('t-reco', '今日のオススメ部位', inner);
   }
-  /* goal: 体重(BMI) / 体脂肪率 を切り替え */
-  const fm = S.settings.goalMode === 'f', k = fm ? 'f' : 'w', tg = fm ? S.settings.targetFat : S.settings.targetWeight, cur = latestBody(k);
-  const dots = '<span class="hmode"><i class="' + (fm ? '' : 'on') + '"></i><i class="' + (fm ? 'on' : '') + '"></i></span>';
-  const label = fm ? '目標体脂肪率まで' : '目標体重 / BMIまで';
-  if (!cur || !(tg > 0)) return wrap('t-goal', label, '<div class="hbig"><b>--</b><u>日</u></div><em>' + (fm ? '体脂肪率と目標を入力' : '体重と目標を入力') + '</em>', dots);
-  const p = predict(k, tg), days = p.st === 'ok' ? p.left : null;
-  let rows;
-  if (fm) rows = '<div class="hkv"><span>体脂肪</span><i>' + fmtKg(cur) + ' → ' + fmtKg(tg) + '%</i></div><div class="hkv"><span>ペース</span><i>' + (p.slope != null ? (p.slope * 7 > 0 ? '+' : '') + (p.slope * 7).toFixed(2) + '%/週' : '--') + '</i></div>';
-  else {
-    const hcm = S.settings.height, bmi = w => w / Math.pow(hcm / 100, 2);
-    rows = '<div class="hkv"><span>体重</span><i>' + fmtKg(cur) + ' → ' + fmtKg(tg) + 'kg</i></div><div class="hkv"><span>BMI</span><i>' + (hcm > 0 ? bmi(cur).toFixed(1) + ' → ' + bmi(tg).toFixed(1) : '身長を設定') + '</i></div>';
-  }
-  return wrap('t-goal', label, '<div class="hbig"><b>' + (days != null ? days : '--') + '</b><u>日</u></div><div class="hkvw">' + rows + '</div>', dots);
+  /* goal: 体重・BMI・体脂肪率を一度に表示。タップで体組成タブへ */
+  const st0 = S.settings, hcm = st0.height, bmi = w => w / Math.pow(hcm / 100, 2);
+  const cw = latestBody('w'), cf = latestBody('f'), tw = st0.targetWeight, tf = st0.targetFat, hasW = cw && tw > 0, hasF = cf && tf > 0;
+  if (!hasW && !hasF) return wrap('t-goal', '目標まで', '<div class="hbig"><b>--</b><u>日</u></div><em>体組成タブで体重と目標を入力</em>');
+  const pw = hasW ? predict('w', tw) : null, pf = hasF ? predict('f', tf) : null, pp = pw || pf, days = pp && pp.st === 'ok' ? pp.left : null;
+  let rows = '';
+  if (hasW) rows += '<div class="hkv"><span>体重</span><i>' + fmtKg(cw) + '→' + fmtKg(tw) + 'kg</i></div><div class="hkv"><span>BMI</span><i>' + (hcm > 0 ? bmi(cw).toFixed(1) + '→' + bmi(tw).toFixed(1) : '身長を設定') + '</i></div>';
+  if (hasF) rows += '<div class="hkv"><span>体脂肪</span><i>' + fmtKg(cf) + '→' + fmtKg(tf) + '%</i></div>';
+  return wrap('t-goal', '目標まで' + (hasW && hasF ? '' : ''), '<div class="hbig"><b>' + (days != null ? days : '--') + '</b><u>日</u></div><div class="hkvw">' + rows + '</div>');
 }
 function viewHome() {
   const t = ymd(), st = streak(), ts = trainStreak(), sg = suggest(), rec = recovery();
@@ -172,7 +168,7 @@ function viewHome() {
   if (!isStandalone() && !S.settings.hideInstall) h += '<section class="card inst"><b>ホーム画面に追加しましょう</b><p class="mut">Safariの共有ボタン →「ホーム画面に追加」で、アプリのように全画面で使えます。</p><button class="btn" data-a="hideInstall">閉じる</button></section>';
   return h + '<div class="sp"></div></div></div>';
 }
-const INFO = [['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
+const INFO = [['2026/11/30', 'ホーム上段の目標を一度に表示、他のタブも長押しで並べ替え、カレンダーのズレを修正しました(Ver.2.2.1)'], ['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
 function viewHist() {
   const seg = '<div class="seg">' + [['cal', '履歴'], ['graph', '分析']].map(p => '<button class="' + ((V.hist || 'cal') === p[0] ? 'on' : '') + '" data-a="histMode" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
   const h = (V.hist || 'cal') === 'graph' ? viewGraph() : viewCal();

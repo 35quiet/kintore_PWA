@@ -30,7 +30,7 @@ function render() {
   if (ns) ns.scrollTop = sh ? (sh._sc || 0) : (V._ms || 0);
   V._rt = sh;
   if (_focus) { const el = root.querySelector(_focus.sel); if (el) { el.focus(); try { el.setSelectionRange(_focus.pos, _focus.pos); } catch (e) {} } _focus = null; }
-  applyTheme(); wakeSync();
+  decorateSections(); applyTheme(); wakeSync();
 }
 async function wakeSync() {
   const want = topSh() && topSh().t === 'work' && S.active && S.active.d === topSh().d;
@@ -149,6 +149,26 @@ function dragEntries(els) {
   const order = els.map(e => +e.dataset.ei); if (order.every((v, i) => v === i) || order.length !== w.entries.length) return;
   pushUndo(d); w.entries = order.map(i => w.entries[i]); save(); render();
 }
+/* ホーム以外のタブ: 見出しのあるカードを長押しで並べ替え(順番は見出し名で記憶) */
+function secKey() { return V.tab === 'hist' ? 'hist-' + (V.hist || 'cal') : V.tab; }
+function secName(n) { const c = n.querySelector('.ct'); return c ? c.textContent.replace(/\d+\/\d+/g, '日付').replace(/[((].*$/, '').trim().slice(0, 40) : ''; }
+function decorateSections() {
+  if (V.tab === 'home' || topSh()) return;
+  const pad = document.querySelector('.main .scroll > .pad'); if (!pad) return;
+  const nodes = Array.prototype.filter.call(pad.children, n => n.matches('section.card') && secName(n)), seen = {};
+  const mv = nodes.filter(n => { const k = secName(n); if (seen[k]) return false; seen[k] = 1; return true; });
+  if (mv.length < 2) return;
+  const saved = (S.settings.secOrder || {})[secKey()] || [];
+  const idx = n => { const i = saved.indexOf(secName(n)); return i < 0 ? 1e3 + mv.indexOf(n) : i; };
+  const sorted = mv.slice().sort((a, b) => idx(a) - idx(b)), marks = mv.map(n => { const m = document.createComment(''); n.before(m); return m; });
+  sorted.forEach((n, i) => { marks[i].replaceWith(n); n.classList.add('sx'); n.dataset.sk = secName(n); });
+}
+function dragSections(els) {
+  const names = els.map(e => e.dataset.sk), o = S.settings.secOrder || (S.settings.secOrder = {});
+  const prev = o[secKey()] || [], rest = prev.filter(k => !names.includes(k));
+  if (JSON.stringify(prev) === JSON.stringify(names.concat(rest))) return;
+  o[secKey()] = names.concat(rest); save(); render();
+}
 function xfade() { const s = document.querySelector('.main .scroll'); if (s && !FX.reduce) { s.classList.remove('xf'); void s.offsetWidth; s.classList.add('xf'); } }
 function dragHome(els) {
   const vis = els.map(e => e.dataset.id), o = S.settings.homeOrder, hid = S.settings.homeHide; let k = 0;
@@ -197,7 +217,7 @@ const A = {
   heroTap: el => {
     const id = el.dataset.k, t = ymd();
     if (id === 'streak') push({ t: 'streak' });
-    else if (id === 'goal') { S.settings.goalMode = S.settings.goalMode === 'f' ? 'w' : 'f'; save(); render(); }
+    else if (id === 'goal') { V.tab = 'body'; V._ms = 0; V._skip = 1; render(); xfade(); }
     else if (id === 'reco') { const sg = suggest(), part = sg.k === 'train' ? sg.parts[0] : ''; if (sg.k === 'rest') toast('今日は休養日がおすすめです。種目一覧を開きます'); push({ t: 'pick', mode: 'work', d: t, q: '', part, equip: '', startAfter: true }); }
     else if (id === 'week') { V.tab = 'hist'; V.hist = 'cal'; V._ms = 0; V._skip = 1; render(); }
     else if (id === 'protein') push({ t: 'food' });

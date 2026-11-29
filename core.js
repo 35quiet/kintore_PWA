@@ -88,6 +88,9 @@ function fixState(x) {
   if (!ho.includes('today')) { const bi = ho.indexOf('btn'); ho.splice(bi >= 0 ? bi + 1 : 0, 0, 'today'); }
   if (!ho.includes('vol')) { const wi = ho.indexOf('week'); ho.splice(wi >= 0 ? wi + 1 : ho.length, 0, 'vol'); }
   HOME_IDS.forEach(k => { if (!ho.includes(k)) ho.push(k); });
+  { const so = isObj(o.settings.secOrder) ? o.settings.secOrder : {}, out = {};
+    for (const k of Object.keys(so).slice(0, 12)) if (Array.isArray(so[k])) out[k] = so[k].filter((x, i, a) => typeof x === 'string' && x && a.indexOf(x) === i).slice(0, 40).map(x => x.slice(0, 40));
+    o.settings.secOrder = out; }
   o.settings.volGoal = clamp(Math.round(num(o.settings.volGoal, 0)), 0, 1000000);
   o.settings.homeOrder = ho;
   o.settings.homeHide = Array.isArray(o.settings.homeHide) ? o.settings.homeHide.filter((k, i, a) => HOME_IDS.includes(k) && a.indexOf(k) === i) : [];

@@ -74,14 +74,14 @@ fxDrag('[data-xdrag]', '.card.en', els => dragEntries(els));
   const place = () => {
     if (!st || !st.on) return; const y = st.ly, it = st.it, list = it.parentNode;
     g.style.top = (y - st.oy) + 'px';
-    const items = Array.prototype.filter.call(list.children, x => x !== it && x.classList.contains('hw'));
+    const cls = st.cls, items = Array.prototype.filter.call(list.children, x => x !== it && x.classList.contains(cls));
     const nxt = items.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; });
     if (nxt) { if (it.nextElementSibling !== nxt) list.insertBefore(it, nxt); } else if (items.length) { const last = items[items.length - 1]; if (last.nextElementSibling !== it) last.after(it); }
   };
   document.addEventListener('pointerdown', ev => {
-    if ((ev.pointerType === 'mouse' && ev.button !== 0) || ev.target.closest('.hx,input,select,textarea,.swp,.swk') || V.tab !== 'home' || topSh()) return;
-    const it = ev.target.closest('.hw'); if (!it) return;
-    st = { it, x: ev.clientX, y: ev.clientY, ly: ev.clientY, on: false }; st.t = setTimeout(() => { if (st) start(); }, 480);
+    if ((ev.pointerType === 'mouse' && ev.button !== 0) || ev.target.closest('.hx,input,select,textarea,.swp,.swk') || topSh()) return;
+    const cls = V.tab === 'home' ? 'hw' : 'sx', it = ev.target.closest('.' + cls); if (!it) return;
+    st = { it, cls, x: ev.clientX, y: ev.clientY, ly: ev.clientY, on: false }; st.t = setTimeout(() => { if (st) start(); }, 480);
   });
   document.addEventListener('pointermove', ev => { if (!st) return; if (!st.on) { if (Math.hypot(ev.clientX - st.x, ev.clientY - st.y) > 10) { clearTimeout(st.t); st = null; } return; } st.ly = ev.clientY; place(); });
   document.addEventListener('touchmove', ev => { if (st && st.on && ev.cancelable) ev.preventDefault(); }, { passive: false });
@@ -89,10 +89,12 @@ fxDrag('[data-xdrag]', '.card.en', els => dragEntries(els));
     if (!st) return; clearTimeout(st.t); const x = st; st = null; if (!x.on) return;
     clearInterval(iv); if (g) g.remove(); g = null; x.it.classList.remove('hph');
     const sup = e => { e.stopPropagation(); e.preventDefault(); }; document.addEventListener('click', sup, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', sup, true), 400);
+    const els = Array.prototype.filter.call(x.it.parentNode.children, c => c.classList.contains(x.cls));
+    if (x.cls === 'sx') { dragSections(els); return; }
     V.hxId = x.it.dataset.id; clearTimeout(V._hxT); V._hxT = setTimeout(() => { V.hxId = null; document.querySelectorAll('.hw.hxs').forEach(e => e.classList.remove('hxs')); }, 4500);
-    dragHome(Array.prototype.filter.call(x.it.parentNode.children, c => c.classList.contains('hw')));
+    dragHome(els);
   };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
   document.addEventListener('pointerdown', ev => { if (V.hxId && !ev.target.closest('.hx')) { V.hxId = null; document.querySelectorAll('.hw.hxs').forEach(e => e.classList.remove('hxs')); } }, true);
-  document.addEventListener('contextmenu', ev => { if (ev.target.closest('.hw')) ev.preventDefault(); });
+  document.addEventListener('contextmenu', ev => { if (ev.target.closest('.hw,.sx')) ev.preventDefault(); });
 })();
