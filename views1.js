@@ -117,6 +117,10 @@ function viewHome() {
     '<div class="harc"><div class="hat">MONTHLY<br>ARCHIVE</div><div class="had"><b>' + monthDays + '</b> days</div><div class="hall"><small>TOTAL</small><span>' + allDays + ' days</span></div></div></div>' +
     '<div class="hr">' + S.settings.hero.map(id => heroCard(id, { st, sg, rec })).join('') + '</div></div></div><div class="pad">';
   const B = {};
+  { const aw = S.work[t], on = !!(aw && aw.astart);
+    B.auto = '<section class="card swc2 autoc' + (on ? ' run' : '') + '"><div class="swh"><b>' + ico('bolt') + '自動計測</b><span class="swb">' + (on ? '計測中' : (aw && aw.dur ? '終了' : '待機中')) + '</span></div>' +
+      (on ? '<div class="swt" id="autoEl">' + fmtDur(autoMs(aw)) + '</div><div class="swbt"><button class="btn big pri" data-a="cont">続きを記録する</button></div><small class="mut">種目を追加した時から計測。「終了」で確定</small>'
+        : (aw && aw.dur ? '<div class="swt">' + fmtMin(aw.dur / 60000) + '</div><small class="mut">今日の所要時間(記録画面で修正できます)</small>' : '<p class="mut sm" style="text-align:center;margin:10px 0 2px">今日の種目を追加すると、その瞬間から自動で計り始めます</p>')) + '</section>'; }
   { const sw = S.sw, run = !!(sw && sw.run), has = swMs() > 0;
     B.sw = '<section class="card swc2' + (run ? ' run' : '') + '"><div class="swh"><b>' + ico('timer') + '時間計測</b><span class="swb">' + (run ? '計測中' : (has ? '停止中' : '未計測')) + '</span></div><div class="swt" id="swEl">' + fmtDur(swMs()) + '</div><div class="swbt"><button class="btn big' + (run ? ' dng' : ' pri') + '" data-a="swToggle">' + ico(run ? 'stop' : 'play') + (run ? 'ストップ' : (has ? '再開' : 'スタート')) + '</button>' + (has ? '<button class="btn big out" data-a="swReset">リセット</button>' : '') + '</div>' + (S.work[t] && S.work[t].dur ? '<small class="mut">今日の記録: 所要 ' + fmtMin(S.work[t].dur / 60000) + ' ・ <button class="lnk" data-a="openDay" data-d="' + t + '">時間を修正</button></small>' : '<small class="mut">ストップすると、今日のトレーニングの所要時間として記録されます</small>') + '</section>'; }
   B.btn = '<div class="hbtn"><button class="btn pri big" data-a="startToday" data-m="' + (wDone(S.work[t]) || act ? 'empty' : 'auto') + '">' + ico('plus') + '今日のトレーニング追加</button><button class="btn big out" data-a="sheet" data-t="rm">' + ico('dumb') + 'RM計算</button></div>';
@@ -242,7 +246,7 @@ function vsLast(e, d) {
 }
 function viewWorkout(sh) {
   const d = sh.d, w = ensureDay(d), live = S.active && S.active.d === d, t = ymd();
-  let h = '<header class="hd">' + backBtn('closeWork') + '<div class="ht"><b>' + fmtMD(d) + (d === t ? ' のトレーニング' : ' の記録') + '</b><small id="wkEl">' + (w.dur ? ico('timer', 'sm') + '所要 ' + fmtMin(w.dur / 60000) : (live ? '' : '時間は未計測')) + '</small></div><button class="btn pri sm" data-a="finish">' + (live ? '終了' : '完了') + '</button></header><div class="scroll"><div class="pad">';
+  let h = '<header class="hd">' + backBtn('closeWork') + '<div class="ht"><b>' + fmtMD(d) + (d === t ? ' のトレーニング' : ' の記録') + '</b><small id="wkEl">' + (w.astart ? ico('timer', 'sm') + '経過 ' + fmtDur(autoMs(w)) : (w.dur ? ico('timer', 'sm') + '所要 ' + fmtMin(w.dur / 60000) : (live ? '' : '時間は未計測'))) + '</small></div><button class="btn pri sm" data-a="finish">' + (live ? '終了' : '完了') + '</button></header><div class="scroll"><div class="pad">';
   h += '<section class="card durc"><label><span>' + ico('timer') + '所要時間</span><span class="durf"><input type="number" inputmode="numeric" min="0" max="600" step="1" placeholder="-" value="' + (w.dur ? Math.round(w.dur / 60000) : '') + '" data-i="dur" data-c="durc" data-d="' + d + '" aria-label="所要時間(分)"><i>分</i></span></label></section>';
   if (!w.entries.length) h += '<div class="empty big">種目を追加して記録を始めましょう</div>';
   w.entries.forEach((e, ei) => {

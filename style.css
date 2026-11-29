@@ -175,3 +175,5 @@ button.hs1{font:inherit;color:#fff;position:relative;width:100%}
 
 .durc{padding:10px 14px}.durc label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}.durc label>span:first-child{display:flex;align-items:center;gap:6px}.durc .ic{color:var(--acc);width:20px;height:20px}
 .durf{display:flex;align-items:center;gap:6px}.durf input{width:84px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--inp);text-align:center;font-size:17px;font-weight:700}.durf i{font-style:normal;color:var(--mut);font-weight:700}
+
+.autoc .swt{font-size:40px}.autoc .swbt{margin-top:2px}

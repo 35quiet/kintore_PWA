@@ -78,6 +78,7 @@ setInterval(() => {
     if (f) f.style.width = clamp((1 - left / S.timer.total) * 100, 0, 100) + '%';
   }
   const w = topSh() && topSh().t === 'work' && S.active && S.active.d === topSh().d ? S.work[topSh().d] : null;
+  { const w2 = S.active && S.work[S.active.d]; const ea = $('#autoEl'); if (ea && w2) ea.textContent = fmtDur(autoMs(w2)); const ew = $('#wkEl'); if (ew && w && w.astart) ew.innerHTML = ico('timer', 'sm') + '経過 ' + fmtDur(autoMs(w)); }
   const e3 = $('#swEl'); if (e3) e3.textContent = fmtDur(swMs());
 }, 250);
 
@@ -117,7 +118,7 @@ function finishWork() {
   for (const e of w.entries) e.sets = e.sets.filter(isDone);
   w.entries = w.entries.filter(e => e.sets.length);
   if (!wDone(w)) { delete S.work[d]; if (live) S.active = null; S.timer = null; save(); V.stack = V.stack.filter(x => x.t !== 'work' && x.t !== 'pick'); toast('記録がないため保存しませんでした'); render(); return; }
-  if (live) { S.active = null; S.timer = null; }
+  if (live) { if (w.astart) { let en = lastSetTs(w) || Date.now(); if (en < w.astart) en = Date.now(); w.dur = Math.round(en - w.astart); w.astart = null; } S.active = null; S.timer = null; }
   save();
   const st = dayStats(d), pbs = pbEvents().filter(p => p.d === d).length;
   V.stack = V.stack.filter(x => x.t !== 'work' && x.t !== 'pick');
@@ -278,7 +279,7 @@ const I = {
   rmreps: el => { V.rmreps = el.value; const r = $('#rmres'); if (r) r.innerHTML = rmHtml(); },
   kg: el => { const s = curWork().entries[dnum(el)].sets[dsi(el)]; s.kg = Math.max(0, num(el.value)); saveSoon(); },
   reps: el => { const s = curWork().entries[dnum(el)].sets[dsi(el)]; s.reps = Math.max(0, num(el.value)); saveSoon(); },
-  dur: el => { const d = el.dataset.d, w = S.work[d]; if (!w) return; const m = clamp(Math.round(num(el.value, 0)), 0, 600), ms = m * 60000; w.dur = ms;
+  dur: el => { const d = el.dataset.d, w = S.work[d]; if (!w) return; const m = clamp(Math.round(num(el.value, 0)), 0, 600), ms = m * 60000; w.dur = ms; if (w.astart) w.astart = Date.now() - ms;
     if (S.sw && S.sw.d === d) S.sw.acc = S.sw.run ? Math.max(0, ms - Math.max(0, Date.now() - S.sw.t0)) : ms; /* 計測と同じ値に合わせる */
     saveSoon(); },
   pq: el => { topSh().q = el.value; _focus = { sel: '[data-i=pq]', pos: el.selectionStart }; render(); },

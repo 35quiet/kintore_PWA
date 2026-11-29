@@ -53,6 +53,7 @@ function cleanWork(w) {
   let dur = Math.max(0, num(w.dur));
   if (!dur && w.start && w.end && w.end > w.start && w.end - w.start <= 8 * 3600e3) dur = num(w.end) - num(w.start); /* 旧: 自動計測の所要時間を引き継ぐ */
   const o = { dur: Math.round(dur), entries };
+  if (w.astart > 0 && entries.length) o.astart = num(w.astart);
   if (w.demo) o.demo = true;
   return o;
 }
@@ -83,6 +84,7 @@ function fixState(x) {
   o.settings.weekGoal = clamp(Math.round(num(o.settings.weekGoal, 3)), 1, 7);
   const ho = Array.isArray(o.settings.homeOrder) ? o.settings.homeOrder.filter((k, i, a) => HOME_IDS.includes(k) && a.indexOf(k) === i) : [];
   if (!ho.includes('sw')) ho.unshift('sw');
+  if (!ho.includes('auto')) ho.splice(ho.indexOf('sw') + 1, 0, 'auto');
   if (!ho.includes('today')) { const bi = ho.indexOf('btn'); ho.splice(bi >= 0 ? bi + 1 : 0, 0, 'today'); }
   HOME_IDS.forEach(k => { if (!ho.includes(k)) ho.push(k); });
   o.settings.homeOrder = ho;
@@ -153,6 +155,12 @@ function e1rm(kg, reps) { if (!(kg > 0 && reps > 0)) return 0; return reps === 1
 const isDone = s => s.reps > 0; /* チェック廃止: 回数(秒)が入っているセットを記録済みとして数える */
 function wDone(w) { return !!(w && w.entries && w.entries.some(e => e.sets.some(isDone))); }
 function lastSetTs(w) { let t = 0; for (const e of w.entries) for (const s of e.sets) if (isDone(s) && s.ts > t) t = s.ts; return t; }
+function autoMs(w) { /* 自動計測: 種目を追加した時から。放置(6時間超)は最後のセット入力時刻まで */
+  if (!w || !w.astart) return 0;
+  let end = Date.now();
+  if (end - w.astart > 6 * 3600e3) end = lastSetTs(w) || w.astart;
+  return Math.max(0, end - w.astart);
+}
 function elapsedMs(w) { return w && w.dur > 0 ? w.dur : 0; } /* 手動の時間計測で記録した所要時間(ms) */
 function dayStats(d) {
   const r = { vol: 0, ex: 0, sets: 0, parts: [], rpe: null, min: 0 };
@@ -306,10 +314,16 @@ function addEntry(d, exId, prefill) {
   if (prefill !== false && last) sets = last.sets.map(s => ({ kg: blank ? 0 : s.kg, reps: blank ? 0 : s.reps, rpe: null }));
   if (!sets.length) sets = [1, 2, 3].map(() => blank ? { kg: 0, reps: 0, rpe: null } : { kg: ex && ex.type === 'wr' ? (last ? last.sets[0].kg : 20) : 0, reps: ex && ex.type === 'time' ? 60 : 10, rpe: null });
   const e = { ex: exId, sets };
-  w.entries.push(e);
+  w.entries.push(e); autoStart(d);
   return e;
 }
-function startSession(d) { S.active = { d }; }
+function autoStart(d) { /* 今日の記録に種目が入った瞬間に、自動計測を始める */
+  const w = S.work[d];
+  if (d !== ymd() || !w || !w.entries.length) return;
+  if (!w.astart) w.astart = Date.now() - (w.dur || 0);
+  S.active = { d };
+}
+function startSession(d) { S.active = { d }; autoStart(d); }
 function cleanupEmptyDay(d) { const w = S.work[d]; if (w && !w.entries.length && !w.dur) delete S.work[d]; }
 
 /* ---------- デモデータ ---------- */
