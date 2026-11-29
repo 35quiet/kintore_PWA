@@ -30,7 +30,7 @@ function defState() {
   return {
     v: 1, created: ymd(),
     settings: {
-      theme: 'auto', countRest: true, restAfter: 4,
+      theme: 'auto', countRest: true, restAfter: 4, prefill: 'last',
       partColors: Object.assign({}, DEF_COLORS),
       proteinGoal: 120, targetWeight: 0, targetFat: 0,
       remindTime: '19:00', remindDays: [1,3,5], defaultRest: 120, themeColor: 'orange', weekGoal: 3, height: 0, hero: ['streak', 'goal', 'reco'], goalMode: 'w', homeOrder: HOME_IDS.slice(), homeHide: [],
@@ -43,7 +43,7 @@ function defState() {
 function cleanSet(s) {
   s = s || {};
   const rpe = num(s.rpe, 0);
-  const o = { kg: Math.max(0, num(s.kg)), reps: Math.max(0, num(s.reps)), rpe: (rpe >= 1 && rpe <= 10) ? rpe : null, done: !!s.done };
+  const o = { kg: Math.max(0, num(s.kg)), reps: Math.max(0, num(s.reps)), rpe: (rpe >= 1 && rpe <= 10) ? rpe : null };
   if (s.ts) o.ts = num(s.ts);
   return o;
 }
@@ -69,6 +69,7 @@ function fixState(x) {
       o.settings[k] = xs[k];
     }
   }
+  if (!['last', 'blank'].includes(o.settings.prefill)) o.settings.prefill = 'last';
   if (!['auto','dark','light'].includes(o.settings.theme)) o.settings.theme = 'auto';
   if (!THEMES[o.settings.themeColor]) o.settings.themeColor = 'orange';
   if (!['w', 'f'].includes(o.settings.goalMode)) o.settings.goalMode = 'w';
@@ -138,15 +139,15 @@ function exRest(ex) { return (S.exOv[ex.id] && S.exOv[ex.id].rest) || ex.rest ||
 function pcol(p) { return S.settings.partColors[p] || DEF_COLORS[p] || '#888888'; }
 function exUsage() {
   const u = {};
-  for (const d in S.work) for (const e of S.work[d].entries) if (e.sets.some(s => s.done)) u[e.ex] = (u[e.ex] || 0) + 1;
+  for (const d in S.work) for (const e of S.work[d].entries) if (e.sets.some(isDone)) u[e.ex] = (u[e.ex] || 0) + 1;
   return u;
 }
 
 /* ---------- 計算 ---------- */
 function e1rm(kg, reps) { if (!(kg > 0 && reps > 0)) return 0; return reps === 1 ? kg : kg * (1 + reps / 30); }
-const isDone = s => !!s.done;
+const isDone = s => s.reps > 0; /* チェック廃止: 回数(秒)が入っているセットを記録済みとして数える */
 function wDone(w) { return !!(w && w.entries && w.entries.some(e => e.sets.some(isDone))); }
-function lastSetTs(w) { let t = 0; for (const e of w.entries) for (const s of e.sets) if (s.done && s.ts > t) t = s.ts; return t; }
+function lastSetTs(w) { let t = 0; for (const e of w.entries) for (const s of e.sets) if (isDone(s) && s.ts > t) t = s.ts; return t; }
 function elapsedMs(w) {
   if (!w || !w.start) return 0;
   let end = w.end;
@@ -173,14 +174,14 @@ function e1Series(exId) {
   const out = [];
   for (const d of Object.keys(S.work).sort()) {
     let best = 0;
-    for (const e of S.work[d].entries) if (e.ex === exId) for (const s of e.sets) if (s.done) best = Math.max(best, e1rm(s.kg, s.reps));
+    for (const e of S.work[d].entries) if (e.ex === exId) for (const s of e.sets) if (isDone(s)) best = Math.max(best, e1rm(s.kg, s.reps));
     if (best > 0) out.push({ d, v: best });
   }
   return out;
 }
 function bestE1(exId, skip) {
   let b = 0;
-  for (const d in S.work) for (const e of S.work[d].entries) if (e.ex === exId) for (const s of e.sets) if (s.done && s !== skip) b = Math.max(b, e1rm(s.kg, s.reps));
+  for (const d in S.work) for (const e of S.work[d].entries) if (e.ex === exId) for (const s of e.sets) if (isDone(s) && s !== skip) b = Math.max(b, e1rm(s.kg, s.reps));
   return b;
 }
 function lastSession(exId, before) {
@@ -197,7 +198,7 @@ function pbEvents() {
     for (const e of S.work[d].entries) {
       const ex = exById(e.ex); if (ex && ex.type !== 'wr') continue;
       let dayBest = 0;
-      for (const s of e.sets) if (s.done) dayBest = Math.max(dayBest, e1rm(s.kg, s.reps));
+      for (const s of e.sets) if (isDone(s)) dayBest = Math.max(dayBest, e1rm(s.kg, s.reps));
       if (dayBest <= 0) continue;
       const best = byEx[e.ex] || 0;
       if (best > 0 && dayBest > best + 0.01) ev.push({ ex: e.ex, d, v: dayBest, prev: best });
@@ -233,7 +234,7 @@ function lastTrainedTs(part) {
   let best = 0;
   for (const d of Object.keys(S.work)) for (const e of S.work[d].entries) {
     if (entryEx(e).parts[0] !== part) continue;
-    for (const s of e.sets) if (s.done) { const ts = s.ts || (pd(d).getTime() + 18 * 3600e3); if (ts > best) best = ts; }
+    for (const s of e.sets) if (isDone(s)) { const ts = s.ts || (pd(d).getTime() + 18 * 3600e3); if (ts > best) best = ts; }
   }
   return best;
 }
@@ -301,8 +302,9 @@ function addEntry(d, exId, prefill) {
   const ex = exById(exId);
   const last = lastSession(exId, d);
   let sets = [];
-  if (prefill !== false && last) sets = last.sets.map(s => ({ kg: s.kg, reps: s.reps, rpe: null, done: false }));
-  if (!sets.length) sets = [1, 2, 3].map(() => ({ kg: ex && ex.type === 'wr' ? (last ? last.sets[0].kg : 20) : 0, reps: ex && ex.type === 'time' ? 60 : 10, rpe: null, done: false }));
+  const blank = S.settings.prefill === 'blank';
+  if (prefill !== false && last) sets = last.sets.map(s => ({ kg: blank ? 0 : s.kg, reps: blank ? 0 : s.reps, rpe: null }));
+  if (!sets.length) sets = [1, 2, 3].map(() => blank ? { kg: 0, reps: 0, rpe: null } : { kg: ex && ex.type === 'wr' ? (last ? last.sets[0].kg : 20) : 0, reps: ex && ex.type === 'time' ? 60 : 10, rpe: null });
   const e = { ex: exId, sets };
   w.entries.push(e);
   return e;
@@ -355,7 +357,7 @@ function seedDemo() {
       const sets = [];
       for (let i = 0; i < 3 + (rnd() < 0.3 ? 1 : 0); i++) {
         t += (2 + rnd() * 1.5) * 60e3;
-        sets.push({ kg: ex.type === 'wr' ? kg : 0, reps: ex.type === 'time' ? 45 : (ex.type === 'reps' ? 15 + Math.floor(rnd() * 5) : 8 + Math.floor(rnd() * 3) - (i > 1 ? 1 : 0)), rpe: [7, 7.5, 8, 8.5, 9][Math.floor(rnd() * 5)], done: true, ts: Math.round(t) });
+        sets.push({ kg: ex.type === 'wr' ? kg : 0, reps: ex.type === 'time' ? 45 : (ex.type === 'reps' ? 15 + Math.floor(rnd() * 5) : 8 + Math.floor(rnd() * 3) - (i > 1 ? 1 : 0)), rpe: [7, 7.5, 8, 8.5, 9][Math.floor(rnd() * 5)], ts: Math.round(t) });
       }
       entries.push({ ex: id, sets });
     }

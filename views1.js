@@ -235,13 +235,14 @@ function viewWorkout(sh) {
   w.entries.forEach((e, ei) => {
     const ex = entryEx(e);
     h += '<section class="card en"><div class="eh">' + partDot(ex.parts[0], 1) + '<div class="en-t"><b>' + esc(ex.name) + '</b><small>' + ex.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[ex.equip] + ' ・ 休憩' + exRest(ex) + '秒</small></div><button class="ib sm" data-a="delEntry" data-ei="' + ei + '" aria-label="種目を削除">' + ico('trash') + '</button></div><div class="vsr">' + vsLast(e, d) + '</div>';
-    h += '<div class="sh"><span>#</span><span>' + (ex.type === 'wr' ? 'kg' : '') + '</span><span>' + (ex.type === 'time' ? '秒' : '回') + '</span><span>RPE</span><span></span></div>';
+    h += '<div class="sh"><span>#</span><span>' + (ex.type === 'wr' ? 'kg' : '') + '</span><span>' + (ex.type === 'time' ? '秒' : '回') + '</span><span>RPE</span></div>';
+    const lastS = (S.settings.prefill === 'blank') ? lastSession(e.ex, d) : null;
     e.sets.forEach((s, si) => {
-      h += '<div class="sr' + (s.done ? ' dn' : '') + '"><span class="n">' + (si + 1) + '</span>' +
-        (ex.type === 'wr' ? '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + s.kg + '" data-i="kg" data-ei="' + ei + '" data-si="' + si + '" aria-label="重量">' : '<span></span>') +
-        '<input type="number" inputmode="numeric" step="1" min="0" value="' + s.reps + '" data-i="reps" data-ei="' + ei + '" data-si="' + si + '" aria-label="回数">' +
-        '<select data-c="rpe" data-ei="' + ei + '" data-si="' + si + '" aria-label="きつさ(RPE)"><option value="">-</option>' + [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map(v => '<option' + (s.rpe === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' +
-        '<button class="ck' + (s.done ? ' on' : '') + '" data-a="setDone" data-ei="' + ei + '" data-si="' + si + '" aria-label="セット完了">' + ico('check') + '</button></div>';
+      const ph = lastS && lastS.sets[si] ? lastS.sets[si] : null;
+      h += '<div class="sr' + (isDone(s) ? ' dn' : '') + '"><span class="n">' + (si + 1) + '</span>' +
+        (ex.type === 'wr' ? '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + (s.kg || '') + '" placeholder="' + (ph ? ph.kg : '') + '" data-i="kg" data-ei="' + ei + '" data-si="' + si + '" aria-label="重量">' : '<span></span>') +
+        '<input type="number" inputmode="numeric" step="1" min="0" value="' + (s.reps || '') + '" placeholder="' + (ph ? ph.reps : '') + '" data-i="reps" data-ei="' + ei + '" data-si="' + si + '" aria-label="回数">' +
+        '<select data-c="rpe" data-ei="' + ei + '" data-si="' + si + '" aria-label="きつさ(RPE)"><option value="">-</option>' + [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map(v => '<option' + (s.rpe === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>';
     });
     h += '<div class="btns r"><button class="lnk" data-a="addSet" data-ei="' + ei + '">' + ico('plus') + 'セット追加</button>' + (e.sets.length > 1 ? '<button class="lnk" data-a="delSet" data-ei="' + ei + '">最後のセットを削除</button>' : '') + '</div></section>';
   });

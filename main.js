@@ -96,7 +96,7 @@ function startToday(m) {
   if (m === 'routine') { const r = S.routine[dow(t)]; (r && r.exIds || []).forEach(id => { if (exById(id)) addEntry(t, id); }); }
   else if (m === 'last') {
     const ld = lastWorkDay(t);
-    if (ld) for (const e of S.work[ld].entries) { const ds = e.sets.filter(isDone); if (ds.length && exById(e.ex) && !w.entries.some(x => x.ex === e.ex)) w.entries.push({ ex: e.ex, sets: ds.map(s => ({ kg: s.kg, reps: s.reps, rpe: null, done: false })) }); }
+    if (ld) for (const e of S.work[ld].entries) { const ds = e.sets.filter(isDone); if (ds.length && exById(e.ex) && !w.entries.some(x => x.ex === e.ex)) w.entries.push({ ex: e.ex, sets: ds.map(s => ({ kg: S.settings.prefill === 'blank' ? 0 : s.kg, reps: S.settings.prefill === 'blank' ? 0 : s.reps, rpe: null })) }); }
   }
   startSession(t); save(); push({ t: 'work', d: t });
 }
@@ -131,15 +131,17 @@ function pickToggle(id) {
   else addEntry(sh.d, id);
   save(); render();
 }
-function setDone(ei, si) {
+function repsDone(ei, si) { /* 回数を入れたらそのセットを記録済みに(チェック不要) */
   const d = curD(), w = S.work[d], e = w.entries[ei], s = e.sets[si], ex = entryEx(e);
-  s.done = !s.done;
-  if (s.done) {
-    const now = Date.now(), t = ymd();
-    if (d === t) { s.ts = now; if (!(S.active && S.active.d === d)) startSession(d); else if (!w.start) w.start = now; }
-    if (ex.type === 'wr') { const v = e1rm(s.kg, s.reps), prev = bestE1(e.ex, s); if (prev > 0 && v > prev + 0.01) showPB(ex.name, v, prev); }
-    if (d === t) startTimer(exRest(ex));
-  } else { delete s.ts; if (S.timer && S.timer.fromSet === s) S.timer = null; }
+  if (!isDone(s)) { delete s.ts; save(); render(); return; }
+  const first = !s.ts;
+  if (d === ymd()) {
+    s.ts = Date.now(); if (!(S.active && S.active.d === d)) startSession(d); else if (!w.start) w.start = s.ts;
+    if (first) {
+      if (ex.type === 'wr') { const v = e1rm(s.kg, s.reps), prev = bestE1(e.ex, s); if (prev > 0 && v > prev + 0.01) showPB(ex.name, v, prev); }
+      startTimer(exRest(ex));
+    }
+  }
   save(); render();
 }
 function icsDownload() {
@@ -179,7 +181,7 @@ const A = {
   openDay: el => { ensureDay(el.dataset.d); push({ t: 'work', d: el.dataset.d }); },
   copyToToday: el => {
     const t = ymd(), w = ensureDay(t), src = S.work[el.dataset.d];
-    for (const e of src.entries) { const ds = e.sets.filter(isDone); if (ds.length && exById(e.ex) && !w.entries.some(x => x.ex === e.ex)) w.entries.push({ ex: e.ex, sets: ds.map(s => ({ kg: s.kg, reps: s.reps, rpe: null, done: false })) }); }
+    for (const e of src.entries) { const ds = e.sets.filter(isDone); if (ds.length && exById(e.ex) && !w.entries.some(x => x.ex === e.ex)) w.entries.push({ ex: e.ex, sets: ds.map(s => ({ kg: S.settings.prefill === 'blank' ? 0 : s.kg, reps: S.settings.prefill === 'blank' ? 0 : s.reps, rpe: null })) }); }
     startSession(t); save(); push({ t: 'work', d: t });
   },
   restDay: el => { const d = el.dataset.d; if (el.dataset.v === '1') S.rest[d] = 1; else delete S.rest[d]; save(); render(); toast(el.dataset.v === '1' ? '休養日にしました' : '休養日を解除しました'); },
@@ -210,10 +212,9 @@ const A = {
     S.custom = S.custom.filter(e => e.id !== id); delete S.fav[id]; delete S.goals[id]; _exCache = null; save(); pop();
   },
   exReset: () => { delete S.exOv[topSh().id]; save(); pop(); },
-  addSet: el => { const e = curWork().entries[dnum(el)], l = e.sets[e.sets.length - 1]; e.sets.push({ kg: l ? l.kg : 0, reps: l ? l.reps : 10, rpe: null, done: false }); save(); render(); },
+  addSet: el => { const e = curWork().entries[dnum(el)], l = e.sets[e.sets.length - 1]; e.sets.push(S.settings.prefill === 'blank' ? { kg: 0, reps: 0, rpe: null } : { kg: l ? l.kg : 0, reps: l ? l.reps : 10, rpe: null }); save(); render(); },
   delSet: el => { const e = curWork().entries[dnum(el)]; if (e.sets.length > 1) { e.sets.pop(); save(); render(); } },
   delEntry: el => { const w = curWork(), e = w.entries[dnum(el)]; if (e.sets.some(isDone) && !confirm('記録済みのセットも一緒に消えます。削除しますか?')) return; w.entries.splice(dnum(el), 1); save(); render(); },
-  setDone: el => setDone(dnum(el), dsi(el)),
   tAdd: () => { if (S.timer) { S.timer.end += 15000; S.timer.total += 15; save(); render(); } },
   tSkip: () => { S.timer = null; save(); render(); },
   pbClose: () => { $('#pb').classList.remove('on'); },
@@ -283,6 +284,7 @@ const I = {
 const C = {
   heroSlot: el => { const i = parseInt(el.dataset.k, 10), h = S.settings.hero, v = el.value, j = h.indexOf(v); if (j >= 0 && j !== i) h[j] = h[i]; h[i] = v; save(); render(); },
   rmex: el => { V.rmex = el.value; render(); },
+  prefill: el => { S.settings.prefill = el.value === 'blank' ? 'blank' : 'last'; save(); },
   weekGoal: el => { S.settings.weekGoal = parseInt(el.value, 10); save(); },
   ordShow: el => { const h = S.settings.homeHide, k = el.dataset.id, i = h.indexOf(k); if (el.checked) { if (i >= 0) h.splice(i, 1); } else if (i < 0) h.push(k); save(); },
   rpe: el => { const s = curWork().entries[dnum(el)].sets[dsi(el)]; s.rpe = el.value ? parseFloat(el.value) : null; save(); },
@@ -304,7 +306,7 @@ function init() {
   const root = $('#root');
   root.addEventListener('click', ev => { unlockAudio(); const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return; const f = A[el.dataset.a]; if (f) { ev.preventDefault(); f(el, ev); } });
   root.addEventListener('input', ev => { const el = ev.target.closest('[data-i]'); if (el && I[el.dataset.i]) I[el.dataset.i](el); });
-  root.addEventListener('change', ev => { const el = ev.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el); });
+  root.addEventListener('change', ev => { const rp = ev.target.closest('[data-i="reps"]'); if (rp) repsDone(dnum(rp), dsi(rp)); const el = ev.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el); });
   let sx = 0, sy = 0, st0 = 0;
   root.addEventListener('touchstart', ev => { const t = ev.touches[0]; sx = t.clientX; sy = t.clientY; st0 = Date.now(); }, { passive: true });
   root.addEventListener('touchend', ev => {
