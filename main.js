@@ -278,6 +278,9 @@ const I = {
   rmreps: el => { V.rmreps = el.value; const r = $('#rmres'); if (r) r.innerHTML = rmHtml(); },
   kg: el => { const s = curWork().entries[dnum(el)].sets[dsi(el)]; s.kg = Math.max(0, num(el.value)); saveSoon(); },
   reps: el => { const s = curWork().entries[dnum(el)].sets[dsi(el)]; s.reps = Math.max(0, num(el.value)); saveSoon(); },
+  dur: el => { const d = el.dataset.d, w = S.work[d]; if (!w) return; const m = clamp(Math.round(num(el.value, 0)), 0, 600), ms = m * 60000; w.dur = ms;
+    if (S.sw && S.sw.d === d) S.sw.acc = S.sw.run ? Math.max(0, ms - Math.max(0, Date.now() - S.sw.t0)) : ms; /* 計測と同じ値に合わせる */
+    saveSoon(); },
   pq: el => { topSh().q = el.value; _focus = { sel: '[data-i=pq]', pos: el.selectionStart }; render(); },
   exq: el => { V.exq = el.value; _focus = { sel: '[data-i=exq]', pos: el.selectionStart }; render(); },
   goal: el => { const v = num(el.value); if (v > 0) S.goals[el.dataset.id] = v; else delete S.goals[el.dataset.id]; saveSoon(); },
@@ -304,6 +307,7 @@ const C = {
   countRest: el => { S.settings.countRest = el.checked; save(); render(); },
   restAfter: el => { S.settings.restAfter = parseInt(el.value, 10); save(); },
   goalAdd: el => { if (el.value) { S.goals[el.value] = Math.max(S.goals[el.value] || 0, 100); save(); render(); } },
+  durc: () => render(),
   fsaAuto: el => fsaAutoSet(el.checked),
   import: el => {
     const f = el.files && el.files[0]; if (!f) return;

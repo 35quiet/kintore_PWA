@@ -172,3 +172,6 @@ button.hs1{font:inherit;color:#fff;position:relative;width:100%}
 .swb{font-size:12px;font-weight:700;color:var(--mut);background:var(--inp);border-radius:99px;padding:3px 10px}.swc2.run .swb{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .swt{text-align:center;font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px;margin:6px 0 10px;line-height:1.1}.swc2.run .swt{color:var(--acc)}
 .swbt{display:flex;gap:10px}.swbt .btn{flex:1}.swc2 small{display:block;text-align:center;margin-top:8px}
+
+.durc{padding:10px 14px}.durc label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}.durc label>span:first-child{display:flex;align-items:center;gap:6px}.durc .ic{color:var(--acc);width:20px;height:20px}
+.durf{display:flex;align-items:center;gap:6px}.durf input{width:84px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--inp);text-align:center;font-size:17px;font-weight:700}.durf i{font-style:normal;color:var(--mut);font-weight:700}
