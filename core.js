@@ -37,7 +37,7 @@ function defState() {
       device: 'iPhone', lastSaved: 0, lastBackup: 0, hideInstall: false
     },
     custom: [], exOv: {}, fav: {}, work: {}, rest: {}, body: {}, food: {}, foodPreset: [],
-    goals: {}, routine: {}, active: null, timer: null, demo: {}, pcOther: {}
+    goals: {}, routine: {}, active: null, timer: null, sw: null, demo: {}, pcOther: {}
   };
 }
 function cleanSet(s) {
@@ -50,7 +50,9 @@ function cleanSet(s) {
 function cleanWork(w) {
   if (!isObj(w)) return null;
   const entries = Array.isArray(w.entries) ? w.entries.filter(e => e && typeof e.ex === 'string' && Array.isArray(e.sets)).map(e => ({ ex: e.ex, sets: e.sets.map(cleanSet) })) : [];
-  const o = { start: w.start ? num(w.start) : null, end: w.end ? num(w.end) : null, entries };
+  let dur = Math.max(0, num(w.dur));
+  if (!dur && w.start && w.end && w.end > w.start && w.end - w.start <= 8 * 3600e3) dur = num(w.end) - num(w.start); /* 旧: 自動計測の所要時間を引き継ぐ */
+  const o = { dur: Math.round(dur), entries };
   if (w.demo) o.demo = true;
   return o;
 }
@@ -80,6 +82,7 @@ function fixState(x) {
   o.settings.height = (o.settings.height >= 100 && o.settings.height <= 250) ? Math.round(o.settings.height * 10) / 10 : 0;
   o.settings.weekGoal = clamp(Math.round(num(o.settings.weekGoal, 3)), 1, 7);
   const ho = Array.isArray(o.settings.homeOrder) ? o.settings.homeOrder.filter((k, i, a) => HOME_IDS.includes(k) && a.indexOf(k) === i) : [];
+  if (!ho.includes('sw')) ho.unshift('sw');
   if (!ho.includes('today')) { const bi = ho.indexOf('btn'); ho.splice(bi >= 0 ? bi + 1 : 0, 0, 'today'); }
   HOME_IDS.forEach(k => { if (!ho.includes(k)) ho.push(k); });
   o.settings.homeOrder = ho;
@@ -114,6 +117,7 @@ function fixState(x) {
     else o.routine[i] = { name: String(r.name || '').slice(0, 20), parts: (Array.isArray(r.parts) ? r.parts : []).filter(p => PN[p]), exIds: (Array.isArray(r.exIds) ? r.exIds : []).filter(s => typeof s === 'string') };
   }
   if (isObj(x.active) && typeof x.active.d === 'string' && DATE_RE.test(x.active.d)) o.active = { d: x.active.d };
+  if (isObj(x.sw) && typeof x.sw.d === 'string' && DATE_RE.test(x.sw.d)) o.sw = { d: x.sw.d, run: !!x.sw.run, t0: num(x.sw.t0), acc: Math.max(0, num(x.sw.acc)) };
   if (isObj(x.timer) && x.timer.end > 0 && x.timer.total > 0) o.timer = { end: num(x.timer.end), total: num(x.timer.total) };
   if (isObj(x.demo)) o.demo = { routine: !!x.demo.routine, goals: !!x.demo.goals };
   if (isObj(x.pcOther)) o.pcOther = x.pcOther;
@@ -149,12 +153,7 @@ function e1rm(kg, reps) { if (!(kg > 0 && reps > 0)) return 0; return reps === 1
 const isDone = s => s.reps > 0; /* チェック廃止: 回数(秒)が入っているセットを記録済みとして数える */
 function wDone(w) { return !!(w && w.entries && w.entries.some(e => e.sets.some(isDone))); }
 function lastSetTs(w) { let t = 0; for (const e of w.entries) for (const s of e.sets) if (isDone(s) && s.ts > t) t = s.ts; return t; }
-function elapsedMs(w) {
-  if (!w || !w.start) return 0;
-  let end = w.end;
-  if (!end) { const lt = lastSetTs(w); end = (Date.now() - w.start > 6 * 3600e3) ? (lt || w.start) : Date.now(); }
-  return Math.max(0, end - w.start);
-}
+function elapsedMs(w) { return w && w.dur > 0 ? w.dur : 0; } /* 手動の時間計測で記録した所要時間(ms) */
 function dayStats(d) {
   const r = { vol: 0, ex: 0, sets: 0, parts: [], rpe: null, min: 0 };
   const w = S.work[d];
@@ -295,7 +294,7 @@ function latestBody(k) { const ds = Object.keys(S.body).filter(d => S.body[d][k]
 function proteinGoal() { const w = latestBody('w'); return w ? Math.round(w * 1.8) : S.settings.proteinGoal; }
 
 /* ---------- セッション操作 ---------- */
-function ensureDay(d) { if (!S.work[d]) S.work[d] = { start: null, end: null, entries: [] }; return S.work[d]; }
+function ensureDay(d) { if (!S.work[d]) S.work[d] = { dur: 0, entries: [] }; return S.work[d]; }
 function addEntry(d, exId, prefill) {
   const w = ensureDay(d);
   const ex0 = w.entries.find(e => e.ex === exId);
@@ -310,12 +309,8 @@ function addEntry(d, exId, prefill) {
   w.entries.push(e);
   return e;
 }
-function startSession(d) {
-  const w = ensureDay(d), now = Date.now();
-  if (!w.start) w.start = now; else if (w.end) w.start = now - Math.max(0, w.end - w.start);
-  w.end = null; S.active = { d };
-}
-function cleanupEmptyDay(d) { const w = S.work[d]; if (w && !w.entries.length && !w.start) delete S.work[d]; }
+function startSession(d) { S.active = { d }; }
+function cleanupEmptyDay(d) { const w = S.work[d]; if (w && !w.entries.length && !w.dur) delete S.work[d]; }
 
 /* ---------- デモデータ ---------- */
 function seedDemo() {
@@ -362,7 +357,7 @@ function seedDemo() {
       }
       entries.push({ ex: id, sets });
     }
-    S.work[d] = { start: Math.round(base - 6 * 60e3), end: Math.round(t + 4 * 60e3), entries, demo: true };
+    S.work[d] = { dur: Math.round(t + 4 * 60e3) - Math.round(base - 6 * 60e3), entries, demo: true };
   }
   for (let d = start, i = 0; d <= today; d = addD(d, 3), i++) {
     if (!S.body[d]) S.body[d] = { w: Math.round((74.2 - i * 0.065 + (rnd() - .5) * .3) * 10) / 10, f: Math.round((18 - i * 0.04 + (rnd() - .5) * .2) * 10) / 10, demo: true };

@@ -78,8 +78,7 @@ setInterval(() => {
     if (f) f.style.width = clamp((1 - left / S.timer.total) * 100, 0, 100) + '%';
   }
   const w = topSh() && topSh().t === 'work' && S.active && S.active.d === topSh().d ? S.work[topSh().d] : null;
-  const e1 = $('#wkEl'); if (w && e1) e1.innerHTML = ico('timer', 'sm') + '経過 ' + fmtDur(elapsedMs(w));
-  const e2 = $('#homeEl'); if (e2 && S.active && S.work[S.active.d]) e2.textContent = fmtDur(elapsedMs(S.work[S.active.d]));
+  const e3 = $('#swEl'); if (e3) e3.textContent = fmtDur(swMs());
 }, 250);
 
 /* ---------- 操作 ---------- */
@@ -87,6 +86,18 @@ let _sv = 0;
 function saveSoon() { clearTimeout(_sv); _sv = setTimeout(save, 400); }
 const dnum = el => parseInt(el.dataset.ei, 10);
 const dsi = el => parseInt(el.dataset.si, 10);
+/* ---------- 手動の時間計測 ---------- */
+function swMs() { const x = S.sw; if (!x) return 0; return x.acc + (x.run ? Math.max(0, Date.now() - x.t0) : 0); }
+function swToggle() {
+  const t = ymd(), now = Date.now();
+  if (S.sw && S.sw.run) { /* ストップ: 今日の記録に所要時間を保存 */
+    S.sw.acc += Math.max(0, now - S.sw.t0); S.sw.run = false;
+    ensureDay(S.sw.d).dur = Math.round(S.sw.acc); save(); render(); toast('所要 ' + fmtMin(S.sw.acc / 60000) + ' を記録しました'); return;
+  }
+  if (!S.sw || S.sw.d !== t) S.sw = { d: t, run: false, t0: 0, acc: 0 };
+  S.sw.run = true; S.sw.t0 = now; save(); render();
+}
+function swReset() { if (S.sw && swMs() > 0 && !confirm('計測時間をリセットします。よろしいですか?')) return; S.sw = null; save(); render(); }
 function curWork() { const s = V.stack.slice().reverse().find(x => x.t === 'work'); return s ? S.work[s.d] : null; }
 function curD() { const s = V.stack.slice().reverse().find(x => x.t === 'work'); return s ? s.d : null; }
 
@@ -106,7 +117,7 @@ function finishWork() {
   for (const e of w.entries) e.sets = e.sets.filter(isDone);
   w.entries = w.entries.filter(e => e.sets.length);
   if (!wDone(w)) { delete S.work[d]; if (live) S.active = null; S.timer = null; save(); V.stack = V.stack.filter(x => x.t !== 'work' && x.t !== 'pick'); toast('記録がないため保存しませんでした'); render(); return; }
-  if (live) { w.end = lastSetTs(w) || Date.now(); if (w.end < w.start) w.end = Date.now(); S.active = null; S.timer = null; }
+  if (live) { S.active = null; S.timer = null; }
   save();
   const st = dayStats(d), pbs = pbEvents().filter(p => p.d === d).length;
   V.stack = V.stack.filter(x => x.t !== 'work' && x.t !== 'pick');
@@ -115,7 +126,7 @@ function finishWork() {
 }
 function closeWork() {
   const d = curD();
-  if (d && S.work[d] && !S.work[d].entries.length && !S.work[d].start) delete S.work[d];
+  if (d && S.work[d] && !S.work[d].entries.length && !S.work[d].dur) delete S.work[d];
   V.stack = V.stack.filter(x => x.t !== 'work' && x.t !== 'pick'); save(); render();
 }
 function pickToggle(id) {
@@ -136,7 +147,7 @@ function repsDone(ei, si) { /* 回数を入れたらそのセットを記録済�
   if (!isDone(s)) { delete s.ts; save(); render(); return; }
   const first = !s.ts;
   if (d === ymd()) {
-    s.ts = Date.now(); if (!(S.active && S.active.d === d)) startSession(d); else if (!w.start) w.start = s.ts;
+    s.ts = Date.now(); if (!(S.active && S.active.d === d)) startSession(d);
     if (first) {
       if (ex.type === 'wr') { const v = e1rm(s.kg, s.reps), prev = bestE1(e.ex, s); if (prev > 0 && v > prev + 0.01) showPB(ex.name, v, prev); }
       startTimer(exRest(ex));
@@ -177,6 +188,7 @@ const A = {
   ordReset: () => { S.settings.homeOrder = HOME_IDS.slice(); S.settings.homeHide = []; save(); render(); },
   calSel: el => { V.sel = el.dataset.d; render(); },
   startToday: el => startToday(el.dataset.m),
+  swToggle: () => swToggle(), swReset: () => swReset(),
   cont: () => { if (S.active) push({ t: 'work', d: S.active.d }); },
   openDay: el => { ensureDay(el.dataset.d); push({ t: 'work', d: el.dataset.d }); },
   copyToToday: el => {
