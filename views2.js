@@ -11,6 +11,7 @@ function viewGraph() {
   const rf = rangeFrom(), tn = ymd(), t0 = Object.keys(S.work).sort()[0] || addD(tn, -29);
   let h = '<header class="hd"><div class="ht l"><b>成長グラフ</b></div></header><div class="scroll"><div class="pad">' + rngSeg();
   if (!ids.length && !Object.keys(S.body).length) h += '<section class="card"><div class="empty big">記録がたまるとここに成長が表示されます。<br>設定 → デモデータで見た目を試せます。</div></section>';
+  h += partWeekCard();
   if (V.gex) {
     const ex = exById(V.gex), pbs = pbEvents().filter(p => p.ex === V.gex).map(p => p.d);
     const pts = e1Series(V.gex).filter(p => p.d >= rf).map(p => ({ d: p.d, v: p.v, pb: pbs.includes(p.d) }));
@@ -156,8 +157,8 @@ function viewExEdit(sh) {
   return h + '</div></div>';
 }
 function viewExMgr() {
-  const q = (V.exq || '').toLowerCase();
-  const list = allEx().filter(e => !q || e.name.toLowerCase().includes(q));
+  const q = kana(V.exq || '');
+  const list = allEx().filter(e => !q || exHit(e, q));
   let h = sheetHd('種目の管理', '<button class="ib" data-a="newEx" aria-label="種目を自作">' + ico('plus') + '</button>') + '<div class="pk"><input type="search" class="srch" placeholder="種目名で検索" value="' + esc(V.exq || '') + '" data-i="exq" aria-label="種目検索"></div><div class="scroll"><div class="pad tight">';
   h += '<p class="mut sm">タップで休憩時間・自作種目の編集ができます。</p>';
   for (const e of list.slice(0, 200)) h += '<button class="pi pm2" data-a="exEdit" data-id="' + e.id + '">' + partDot(e.parts[0], 1) + '<div><b>' + esc(e.name) + (e.custom ? ' <em>自作</em>' : '') + '</b><small>' + e.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[e.equip] + '</small></div><span class="rs2">' + exRest(e) + '秒</span></button>';
@@ -246,3 +247,20 @@ function viewStreak() {
 }
 
 function bmiOf(w) { const h = S.settings.height; return (w > 0 && h > 0) ? (Math.round(w / Math.pow(h / 100, 2) * 10) / 10) : ''; }
+
+/* ---------- 部位ごとの週間ボリューム比較 ---------- */
+function partWeekCard() {
+  const t = ymd(), mon = addD(t, -((dow(t) + 6) % 7)), pm = addD(mon, -7), cur = {}, prv = {}, cs = {}, ps = {};
+  for (const d of Object.keys(S.work)) {
+    const tgt = d >= mon && d <= addD(mon, 6) ? [cur, cs] : (d >= pm && d < mon ? [prv, ps] : null); if (!tgt) continue;
+    for (const e of S.work[d].entries) { const ex = entryEx(e), p = ex.parts[0]; for (const s of e.sets) if (isDone(s)) { tgt[1][p] = (tgt[1][p] || 0) + 1; if (ex.type === 'wr') tgt[0][p] = (tgt[0][p] || 0) + (s.kg || 0) * (s.reps || 0); } }
+  }
+  const mx = Math.max(1, ...MAIN_PARTS.map(p => Math.max(cur[p] || 0, prv[p] || 0)));
+  if (!MAIN_PARTS.some(p => cs[p] || ps[p])) return '<section class="card"><div class="ct">' + ico('chart') + '部位ごとの週間ボリューム</div><p class="mut sm">今週と先週の記録がたまると、部位ごとに比べられます。</p></section>';
+  let h = '<section class="card"><div class="ct">' + ico('chart') + '部位ごとの週間ボリューム</div><div class="pwk">';
+  for (const p of MAIN_PARTS) {
+    const c = cur[p] || 0, v = prv[p] || 0, d = c - v;
+    h += '<div class="pwr"><b>' + partDot(p, 1) + PN[p] + '</b><div class="pwb"><i class="a" style="width:' + (c / mx * 100).toFixed(1) + '%;background:' + pcol(p) + '"></i><span>' + (c ? fmtN(c) : '-') + '</span></div><div class="pwb"><i class="b" style="width:' + (v / mx * 100).toFixed(1) + '%;background:' + pcol(p) + '"></i><span>' + (v ? fmtN(v) : '-') + '</span></div><small>' + (cs[p] || 0) + '/' + (ps[p] || 0) + 'セット' + ((c || v) ? ' <em class="' + (d > 0 ? 'up' : d < 0 ? 'dn' : 'eq') + '">' + (d > 0 ? '+' : '') + fmtN(d) + '</em>' : '') + '</small></div>';
+  }
+  return h + '</div><small class="mut">濃い棒が今週、薄い棒が先週(kg×回の合計)。右はセット数(今週/先週)と先週との差。重量を使わない種目は、セット数だけに入ります。</small></section>';
+}

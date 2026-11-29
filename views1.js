@@ -188,7 +188,7 @@ function bigRings() {
 function viewCal() {
   const [Y, M] = V.cm.split('-').map(Number), first = new Date(Y, M - 1, 1), last = new Date(Y, M, 0).getDate(), t = ymd();
   let h = '<header class="hd"><button class="ib" data-a="calPrev" aria-label="前の月">' + ico('left') + '</button><div class="ht"><b>' + Y + '年' + M + '月</b></div><button class="ib" data-a="calNext" aria-label="次の月">' + ico('right') + '</button></header><div class="scroll"><div class="pad">';
-  h += '<section class="card cal"><div class="wd">' + WD.map((w, i) => '<span class="' + (i === 0 ? 'su' : i === 6 ? 'sa' : '') + '">' + w + '</span>').join('') + '</div><div class="grid">';
+  h += '<div class="calwrap"><section class="card cal"><div class="wd">' + WD.map((w, i) => '<span class="' + (i === 0 ? 'su' : i === 6 ? 'sa' : '') + '">' + w + '</span>').join('') + '</div><div class="grid">';
   for (let i = 0; i < first.getDay(); i++) h += '<span></span>';
   for (let n = 1; n <= last; n++) {
     const d = Y + '-' + pad(M) + '-' + pad(n), s = dayState(d), st = dayStats(d);
@@ -198,12 +198,12 @@ function viewCal() {
     h += '<button class="dc' + (d === t ? ' today' : '') + (d === V.sel ? ' sel' : '') + (s === 'w' ? ' w' : s === 'r' ? ' r' : '') + '" data-a="calSel" data-d="' + d + '"><b>' + n + '</b><div class="dd">' + dots + '</div></button>';
   }
   h += '</div><div class="leg">' + MAIN_PARTS.map(p => '<span>' + partDot(p) + PN[p] + '</span>').join('') + '</div></section>';
-  h += dayDetail(V.sel) + '<div class="sp"></div></div></div>';
+  h += dayDetail(V.sel) + '</div><div class="sp"></div></div></div>';
   return h;
 }
 function dayDetail(d) {
   const w = S.work[d], t = ymd();
-  let h = '<section class="card"><div class="ct"><span>' + fmtMD(d) + (d === t ? '(今日)' : '') + '</span><span class="dn2"><button class="ib sm" data-a="selDay" data-v="-1" aria-label="前の日">' + ico('left') + '</button><button class="ib sm" data-a="selDay" data-v="1" aria-label="次の日">' + ico('right') + '</button></span></div>';
+  let h = '<section class="card"><div class="ct"><span' + (wDone(w) && d !== t ? ' data-lp="dupDay" data-d="' + d + '" title="長押しで今日に複製"' : '') + '>' + fmtMD(d) + (d === t ? '(今日)' : '') + '</span><span class="dn2"><button class="ib sm" data-a="selDay" data-v="-1" aria-label="前の日">' + ico('left') + '</button><button class="ib sm" data-a="selDay" data-v="1" aria-label="次の日">' + ico('right') + '</button></span></div>';
   if (wDone(w)) {
     const st = dayStats(d);
     h += '<div class="stats"><div><b>' + st.ex + '</b><small>種目</small></div><div><b>' + st.sets + '</b><small>セット</small></div><div><b>' + fmtN(st.vol) + '</b><small>kg</small></div><div><b>' + (st.min ? Math.round(st.min) : '-') + '</b><small>分</small></div><div><b>' + (st.rpe ? st.rpe.toFixed(1) : '-') + '</b><small>RPE</small></div></div>';
@@ -253,15 +253,19 @@ function viewWorkout(sh) {
   if (!w.entries.length) h += '<div class="empty big">種目を追加して記録を始めましょう</div>';
   w.entries.forEach((e, ei) => {
     const ex = entryEx(e);
-    h += '<section class="card en"><div class="eh">' + partDot(ex.parts[0], 1) + '<div class="en-t"><b>' + esc(ex.name) + '</b><small>' + ex.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[ex.equip] + ' ・ 休憩' + exRest(ex) + '秒</small></div><button class="ib sm" data-a="delEntry" data-ei="' + ei + '" aria-label="種目を削除">' + ico('trash') + '</button></div><div class="vsr">' + vsLast(e, d) + '</div>';
+    h += '<section class="card en"><div class="eh">' + partDot(ex.parts[0], 1) + '<div class="en-t"><b>' + esc(ex.name) + '</b><small>' + ex.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[ex.equip] + ' ・ 休憩' + exRest(ex) + '秒</small></div><button class="ib sm" data-a="delEntry" data-ei="' + ei + '" aria-label="種目を削除">' + ico('trash') + '</button></div><div class="vsr">' + vsLast(e, d) + '</div>' + (V.delAsk === ei ? '<div class="delask">' + swpHtml('delEntryOk', 'スワイプして種目を削除') + '<button class="lnk" data-a="delCancel">やめる</button></div>' : '');
     h += '<div class="sh"><span>#</span><span>' + (ex.type === 'wr' ? 'kg' : '') + '</span><span>' + (ex.type === 'time' ? '秒' : '回') + '</span><span>RPE</span></div>';
-    const lastS = (S.settings.prefill === 'blank') ? lastSession(e.ex, d) : null;
+    const lastS = lastSession(e.ex, d);
     e.sets.forEach((s, si) => {
-      const ph = lastS && lastS.sets[si] ? lastS.sets[si] : null;
-      h += '<div class="sr' + (isDone(s) ? ' dn' : '') + '"><span class="n">' + (si + 1) + '</span>' +
-        (ex.type === 'wr' ? '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + (s.kg || '') + '" placeholder="' + (ph ? ph.kg : '') + '" data-i="kg" data-ei="' + ei + '" data-si="' + si + '" aria-label="重量">' : '<span></span>') +
-        '<input type="number" inputmode="numeric" step="1" min="0" value="' + (s.reps || '') + '" placeholder="' + (ph ? ph.reps : '') + '" data-i="reps" data-ei="' + ei + '" data-si="' + si + '" aria-label="回数">' +
-        '<select data-c="rpe" data-ei="' + ei + '" data-si="' + si + '" aria-label="きつさ(RPE)"><option value="">-</option>' + [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map(v => '<option' + (s.rpe === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>';
+      const ph = lastS && lastS.sets[si] ? lastS.sets[si] : null, show = S.settings.prefill === 'blank' ? ph : null;
+      let df = '';
+      if (isDone(s) && ph) { const dk = Math.round((s.kg - ph.kg) * 10) / 10, dr = s.reps - ph.reps, u = ex.type === 'time' ? '秒' : '回', sg = n => (n > 0 ? '+' : '') + n;
+        const parts = []; if (ex.type === 'wr' && dk) parts.push('<em class="' + (dk > 0 ? 'up' : 'dn') + '">' + sg(dk) + 'kg</em>'); if (dr) parts.push('<em class="' + (dr > 0 ? 'up' : 'dn') + '">' + sg(dr) + u + '</em>');
+        df = parts.length ? '<div class="dfl">前回比 ' + parts.join(' ') + '</div>' : '<div class="dfl">前回と同じ</div>'; }
+      h += '<div class="sr' + (isDone(s) ? ' dn' : '') + (V.newSet && V.newSet.ei === ei && V.newSet.si === si ? ' new' : '') + '"><span class="n" data-lp="dupSet" data-ei="' + ei + '" data-si="' + si + '" title="長押しでこのセットを複製">' + (si + 1) + '</span>' +
+        (ex.type === 'wr' ? '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + (s.kg || '') + '" placeholder="' + (show ? show.kg : '') + '" data-i="kg" data-ei="' + ei + '" data-si="' + si + '" aria-label="重量">' : '<span></span>') +
+        '<input type="number" inputmode="numeric" step="1" min="0" value="' + (s.reps || '') + '" placeholder="' + (show ? show.reps : '') + '" data-i="reps" data-ei="' + ei + '" data-si="' + si + '" aria-label="回数">' +
+        '<select data-c="rpe" data-ei="' + ei + '" data-si="' + si + '" aria-label="きつさ(RPE)"><option value="">-</option>' + [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map(v => '<option' + (s.rpe === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' + df;
     });
     h += '<div class="btns r"><button class="lnk" data-a="addSet" data-ei="' + ei + '">' + ico('plus') + 'セット追加</button>' + (e.sets.length > 1 ? '<button class="lnk" data-a="delSet" data-ei="' + ei + '">最後のセットを削除</button>' : '') + '</div></section>';
   });
@@ -278,8 +282,8 @@ function timerBar() {
 
 /* ---------- 種目選択 ---------- */
 function viewPick(sh) {
-  const used = exUsage(), q = (sh.q || '').trim().toLowerCase();
-  let list = allEx().filter(e => (!sh.part || (sh.part === 'fav' ? S.fav[e.id] : e.parts.includes(sh.part))) && (!sh.equip || e.equip === sh.equip) && (!q || e.name.toLowerCase().includes(q)));
+  const used = exUsage(), q = kana(sh.q || '');
+  let list = allEx().filter(e => (!sh.part || (sh.part === 'fav' ? S.fav[e.id] : e.parts.includes(sh.part))) && (!sh.equip || e.equip === sh.equip) && (!q || exHit(e, q)));
   list.sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || (a.custom === b.custom ? 0 : a.custom ? -1 : 1));
   const added = sh.mode === 'routine' ? ((S.routine[sh.dow] || {}).exIds || []) : ensureDay(sh.d).entries.map(e => e.ex);
   let h = '<header class="hd">' + backBtn('closePick') + '<div class="ht"><b>種目を選ぶ</b><small>' + list.length + '件</small></div><button class="btn pri sm" data-a="closePick">' + (sh.startAfter ? '開始' : '完了') + '</button></header>';

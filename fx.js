@@ -40,4 +40,10 @@ function swpHtml(act, label) { return '<div class="swp" data-swp="' + act + '"><
   document.addEventListener('touchstart', ev => { const sc = ev.target.closest('.scroll'); if (!sc || sc.scrollTop > 0 || ev.target.closest('input,select,.dh,.swp') || (typeof topSh === 'function' && topSh())) { pr = null; return; } pr = { y: ev.touches[0].clientY, x: ev.touches[0].clientX, d: 0 }; }, { passive: true });
   document.addEventListener('touchmove', ev => { if (!pr) return; const dy = ev.touches[0].clientY - pr.y, dx = Math.abs(ev.touches[0].clientX - pr.x); if (dy < 0 || dx > dy) { pr.d = 0; ind.style.opacity = 0; return; } pr.d = Math.min(90, dy * 0.5); ind.style.opacity = Math.min(1, pr.d / 40); ind.style.transform = 'translate(-50%,' + (pr.d - 30) + 'px) rotate(' + (pr.d * 4) + 'deg)'; }, { passive: true });
   document.addEventListener('touchend', () => { if (!pr) return; const go = pr.d >= 45; pr = null; ind.style.opacity = 0; ind.style.transform = 'translate(-50%,-30px)'; if (go) { if (typeof render === 'function') render(); toast('更新しました'); } }, { passive: true });
+  /* 長押し(0.55秒)で複製: data-lp に操作名 */
+  let lp = null;
+  document.addEventListener('pointerdown', ev => { const el = ev.target.closest('[data-lp]'); if (!el) return; lp = { el, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { const n = el.dataset.lp; lp = null; try { navigator.vibrate && navigator.vibrate(20); } catch (e) {} const sup = e => { e.stopPropagation(); e.preventDefault(); }; document.addEventListener('click', sup, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', sup, true), 400); if (A[n]) A[n](el); }, 550) }; });
+  document.addEventListener('pointermove', ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } });
+  ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { if (lp) { clearTimeout(lp.t); lp = null; } }));
+  document.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-lp]')) ev.preventDefault(); });
 })();

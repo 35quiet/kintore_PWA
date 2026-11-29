@@ -431,3 +431,8 @@ function streakRuns() {
   runs.forEach(r => { r.now = r.b >= y; });
   return runs.reverse();
 }
+
+/* ---------- ひらがな検索 ---------- */
+const READ = { '腕立て伏せ': 'うでたてふせ', 'ワイド腕立て伏せ': 'わいどうでたてふせ', 'ディップス(胸)': 'でぃっぷすむね', 'アシステッド懸垂マシン': 'あしすてっどけんすいましん', '懸垂(チンニング)': 'けんすいちんにんぐ', '逆手懸垂(チンアップ)': 'さかてけんすいちんあっぷ', 'ダイヤモンド腕立て伏せ': 'だいやもんどうでたてふせ', '自重スクワット': 'じじゅうすくわっと', '縄跳び': 'なわとび' };
+function kana(s) { return String(s || '').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s\u3000・()\uff08\uff09]/g, ''); }
+function exHit(e, q) { return kana(e.name).includes(q) || (READ[e.name] || '').includes(q) || kana(e.reading || '').includes(q); }
