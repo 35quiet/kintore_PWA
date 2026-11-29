@@ -31,7 +31,7 @@ const gasOk = () => /^https:\/\/script\.google\.com\/macros\/s\/[^\s?#]+\/exec$/
 async function gasPush(manual) {
   if (!gasOk()) { if (manual) toast('WebアプリのURLと合言葉を入れてください'); return false; }
   if (GAS.busy) return false;
-  GAS.busy = true; GAS.dirty = false;
+  GAS.busy = true; GAS.dirty = false; if (manual) { toast('Googleドライブに保存中…', 'load'); render(); }
   try {
     const body = JSON.stringify({ key: GAS.key, name: fileName(), data: exportObj() });
     const r = await fetch(GAS.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, redirect: 'follow', keepalive: body.length < 60000 });
@@ -39,9 +39,9 @@ async function gasPush(manual) {
     if (!j || !j.ok) throw new Error((j && j.error) || '保存に失敗しました');
     GAS.last = Date.now(); GAS.err = ''; gasCfg();
     try { S.settings.lastBackup = GAS.last; localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
-    GAS.busy = false; if (manual) { toast('Googleドライブに保存しました'); render(); } return true;
+    GAS.busy = false; if (manual) { toast('Googleドライブに保存しました'); render(); fxPlane(); } return true;
   } catch (e) {
-    GAS.busy = false; GAS.dirty = true; GAS.err = String(e.message || e); if (manual) { toast('Googleドライブに保存できません: ' + GAS.err); render(); } return false;
+    GAS.busy = false; GAS.dirty = true; GAS.err = String(e.message || e); if (manual) { toast('Googleドライブに保存できません: ' + GAS.err); render(); fxShake(document.querySelector('[data-i=gasKey]')); } return false;
   }
 }
 async function gasPull() {

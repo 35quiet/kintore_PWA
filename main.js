@@ -3,6 +3,7 @@
 function viewSum(sh) {
   const st = sh.st;
   let h = '<header class="hd"><span class="hs"></span><div class="ht"><b>お疲れさまでした</b></div><span class="hs"></span></header><div class="scroll"><div class="pad"><section class="card ctr sumc"><div class="trophy">' + ico('flame') + '</div><h2>' + fmtMD(sh.d) + ' のトレーニング完了</h2><div class="stats big"><div><b>' + st.ex + '</b><small>種目</small></div><div><b>' + st.sets + '</b><small>セット</small></div><div><b>' + fmtN(st.vol) + '</b><small>総ボリューム(kg)</small></div><div><b>' + (st.min ? Math.round(st.min) : '-') + '</b><small>分</small></div><div><b>' + (st.rpe ? st.rpe.toFixed(1) : '-') + '</b><small>平均RPE</small></div></div>';
+  { const w = S.work[sh.d], ents = w ? w.entries.filter(e => e.sets.some(isDone)) : []; if (ents.length) h += '<ul class="sumlist">' + ents.map((e, i) => '<li style="--i:' + i + '"><i>' + ico('check') + '</i>' + esc(entryEx(e).name) + '<small>' + e.sets.filter(isDone).length + 'セット</small></li>').join('') + '</ul>'; }
   if (sh.pbs) h += '<p class="pbline">' + ico('star') + '自己ベスト更新 ' + sh.pbs + '件!</p>';
   h += '<p class="mut">連続 ' + streak() + ' 日</p><button class="btn pri big" data-a="close">ホームへ</button></section></div></div>';
   return h;
@@ -75,7 +76,7 @@ setInterval(() => {
     if (left <= 0) { endTimer(false); return; }
     const a = $('#tleft'), f = $('#tfill');
     if (a) a.textContent = fmtClock(left);
-    if (f) f.style.width = clamp((1 - left / S.timer.total) * 100, 0, 100) + '%';
+    if (f) f.style.strokeDashoffset = (94.25 * clamp(left / S.timer.total, 0, 1)).toFixed(2);
   }
   const w = topSh() && topSh().t === 'work' && S.active && S.active.d === topSh().d ? S.work[topSh().d] : null;
   { const w2 = S.active && S.work[S.active.d]; const ea = $('#autoEl'); if (ea && w2) ea.textContent = fmtDur(autoMs(w2)); const ew = $('#wkEl'); if (ew && w && w.astart) ew.innerHTML = ico('timer', 'sm') + '経過 ' + fmtDur(autoMs(w)); }
@@ -202,7 +203,7 @@ const A = {
   openPick: el => push({ t: 'pick', mode: 'work', d: el.dataset.d, q: '', part: '', equip: '' }),
   pf: el => { const sh = topSh(); sh[el.dataset.k] = el.dataset.v; render(); },
   pickEx: el => pickToggle(el.dataset.id),
-  fav: el => { const id = el.dataset.id; if (S.fav[id]) delete S.fav[id]; else S.fav[id] = true; save(); render(); },
+  fav: el => { const id = el.dataset.id; if (S.fav[id]) delete S.fav[id]; else { S.fav[id] = true; fxBurst(el); } save(); render(); },
   newEx: () => push({ t: 'exedit', id: null }),
   exEdit: el => push({ t: 'exedit', id: el.dataset.id }),
   exPart: el => { const d = topSh().draft, p = el.dataset.v, i = d.parts.indexOf(p); if (i >= 0) { if (d.parts.length > 1) d.parts.splice(i, 1); } else if (d.parts.length < 3) d.parts.push(p); render(); },
@@ -257,7 +258,7 @@ const A = {
   fsaPick: () => fsaPick(), fsaClear: () => fsaClear(), fsaLoad: () => fsaLoad(),
   saveNow: () => { save(); render(); toast('保存しました'); },
   demoOn: () => { seedDemo(); render(); toast('サンプルを追加しました'); },
-  demoOff: () => { if (!confirm('サンプルデータを削除しますか?(自分の記録は残ります)')) return; removeDemo(); render(); toast('サンプルを削除しました'); }
+  demoOff: () => { removeDemo(); render(); toast('サンプルを削除しました'); }
 };
 function rmHtml() {
   const kg = num(V.rmkg), r = Math.round(num(V.rmreps)), e = e1rm(kg, r);
@@ -313,6 +314,7 @@ const C = {
   goalAdd: el => { if (el.value) { S.goals[el.value] = Math.max(S.goals[el.value] || 0, 100); save(); render(); } },
   durc: () => render(),
   gasAuto: el => { GAS.auto = el.checked; gasCfg(); if (GAS.auto) { GAS.dirty = true; gasPush(true); } },
+  gasChk: el => { const v = el.value.trim(); if (v && !/^https:\/\/script\.google\.com\/macros\/s\/[^\s?#]+\/exec$/.test(v)) { fxShake(el); toast('URLの形が違います。「/exec」で終わるウェブアプリのURLを入れてください'); } },
   fsaAuto: el => fsaAutoSet(el.checked),
   import: el => {
     const f = el.files && el.files[0]; if (!f) return;

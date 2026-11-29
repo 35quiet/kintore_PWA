@@ -16,6 +16,7 @@ const IC = {
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
   dumb: '<path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/>',
   scale: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9a5 5 0 0 1 8 0M12 9l2-2"/>',
@@ -34,10 +35,11 @@ function push(s) { V.stack.push(s); render(); }
 function pop() { V.stack.pop(); render(); }
 
 let _toastT = 0;
-function toast(msg) {
+function toast(msg, kind) { /* トースト通知: 短く知らせて自動で消える(読み込み中はスピナー、完了でチェック) */
   const t = $('#toast'); if (!t) return;
-  t.textContent = msg; t.classList.add('on');
-  clearTimeout(_toastT); _toastT = setTimeout(() => t.classList.remove('on'), 2400);
+  const ng = /できません|できませんでした|ください|違います|見つかりません|拒否|許可されません/.test(msg), ok = !ng && /しました|保存|追加|読み込|更新/.test(msg);
+  t.innerHTML = (kind === 'load' ? '<i class="spn"></i>' : (ok ? '<i class="tck">' + ico('check') + '</i>' : '')) + esc(msg); t.classList.add('on');
+  clearTimeout(_toastT); _toastT = setTimeout(() => t.classList.remove('on'), kind === 'load' ? 30000 : 2400);
 }
 
 /* ---------- 共通部品 ---------- */
@@ -271,7 +273,7 @@ function viewWorkout(sh) {
 function timerBar() {
   if (!S.timer) return '';
   const left = Math.max(0, Math.ceil((S.timer.end - Date.now()) / 1000));
-  return '<div class="tbar" id="tbar"><div class="tp"><i id="tfill" style="width:' + clamp((1 - left / S.timer.total) * 100, 0, 100) + '%"></i></div><div class="tr"><span>休憩</span><b id="tleft">' + fmtClock(left) + '</b><button class="btn sm" data-a="tAdd">+15秒</button><button class="btn sm" data-a="tSkip">スキップ</button></div></div>';
+  return '<div class="tbar" id="tbar"><div class="tr"><svg class="trg" viewBox="0 0 36 36" aria-hidden="true"><circle class="bgc" cx="18" cy="18" r="15"/><circle id="tfill" cx="18" cy="18" r="15" style="stroke-dashoffset:' + (94.25 * clamp(left / S.timer.total, 0, 1)).toFixed(2) + '"/></svg><span>休憩</span><b id="tleft">' + fmtClock(left) + '</b><button class="btn sm" data-a="tAdd">+15秒</button><button class="btn sm" data-a="tSkip">スキップ</button></div></div>';
 }
 
 /* ---------- 種目選択 ---------- */
@@ -297,5 +299,6 @@ function viewPick(sh) {
 /* ---------- タブ ---------- */
 function tabbar() {
   const T = [['home', 'ホーム', 'home'], ['hist', '履歴/分析', 'cal'], ['body', '体組成', 'scale'], ['set', 'その他', 'gear']];
-  return '<nav class="tabs" role="tablist">' + T.map(t => '<button role="tab" aria-selected="' + (V.tab === t[0]) + '" class="' + (V.tab === t[0] ? 'on' : '') + '" data-a="tab" data-t="' + t[0] + '">' + ico(t[2]) + '<span>' + t[1] + '</span></button>').join('') + '</nav>';
+  const stale = Object.keys(S.work).length > 0 && !(typeof GAS !== 'undefined' && GAS.auto && gasOk()) && (!S.settings.lastBackup || Date.now() - S.settings.lastBackup > 7 * 864e5); /* 通知バッジ: バックアップが1週間以上ない */
+  return '<nav class="tabs" role="tablist">' + T.map(t => '<button role="tab" aria-selected="' + (V.tab === t[0]) + '" class="' + (V.tab === t[0] ? 'on' : '') + '" data-a="tab" data-t="' + t[0] + '">' + ico(t[2]) + (t[0] === 'set' && stale ? '<b class="bdg">1</b>' : '') + '<span>' + t[1] + '</span></button>').join('') + '</nav>';
 }
