@@ -33,7 +33,7 @@ function defState() {
       theme: 'auto', countRest: true, restAfter: 4, prefill: 'last',
       partColors: Object.assign({}, DEF_COLORS),
       proteinGoal: 120, targetWeight: 0, targetFat: 0,
-      remindTime: '19:00', remindDays: [1,3,5], defaultRest: 120, themeColor: 'orange', weekGoal: 3, height: 0, hero: ['streak', 'goal', 'reco'], goalMode: 'w', homeOrder: HOME_IDS.slice(), homeHide: [],
+      remindTime: '19:00', remindDays: [1,3,5], defaultRest: 120, themeColor: 'orange', weekGoal: 3, height: 0, hero: ['streak', 'goal', 'reco'], goalMode: 'w', homeOrder: HOME_IDS.slice(), homeHide: [], volGoal: 0,
       device: 'iPhone', lastSaved: 0, lastBackup: 0, hideInstall: false
     },
     custom: [], exOv: {}, fav: {}, work: {}, rest: {}, body: {}, food: {}, foodPreset: [],
@@ -86,7 +86,9 @@ function fixState(x) {
   if (!ho.includes('sw')) ho.unshift('sw');
   if (!ho.includes('auto')) ho.splice(ho.indexOf('sw') + 1, 0, 'auto');
   if (!ho.includes('today')) { const bi = ho.indexOf('btn'); ho.splice(bi >= 0 ? bi + 1 : 0, 0, 'today'); }
+  if (!ho.includes('vol')) { const wi = ho.indexOf('week'); ho.splice(wi >= 0 ? wi + 1 : ho.length, 0, 'vol'); }
   HOME_IDS.forEach(k => { if (!ho.includes(k)) ho.push(k); });
+  o.settings.volGoal = clamp(Math.round(num(o.settings.volGoal, 0)), 0, 1000000);
   o.settings.homeOrder = ho;
   o.settings.homeHide = Array.isArray(o.settings.homeHide) ? o.settings.homeHide.filter((k, i, a) => HOME_IDS.includes(k) && a.indexOf(k) === i) : [];
   o.settings.restAfter = clamp(Math.round(num(o.settings.restAfter, 4)), 2, 10);

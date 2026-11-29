@@ -38,7 +38,7 @@ function swpHtml(act, label) { return '<div class="swp" data-swp="' + act + '"><
   /* 引っ張って更新: 画面の一番上で下へ引っ張る */
   let pr = null; const ind = document.createElement('div'); ind.className = 'ptr'; ind.innerHTML = ico('timer'); document.body.appendChild(ind);
   document.addEventListener('touchstart', ev => { const sc = ev.target.closest('.scroll'); if (!sc || sc.scrollTop > 0 || ev.target.closest('input,select,.dh,.swp,[data-xdrag],[data-hdrag]') || (typeof topSh === 'function' && topSh())) { pr = null; return; } pr = { y: ev.touches[0].clientY, x: ev.touches[0].clientX, d: 0 }; }, { passive: true });
-  document.addEventListener('touchmove', ev => { if (!pr) return; const dy = ev.touches[0].clientY - pr.y, dx = Math.abs(ev.touches[0].clientX - pr.x); if (dy < 0 || dx > dy) { pr.d = 0; ind.style.opacity = 0; return; } pr.d = Math.min(90, dy * 0.5); ind.style.opacity = Math.min(1, pr.d / 40); ind.style.transform = 'translate(-50%,' + (pr.d - 30) + 'px) rotate(' + (pr.d * 4) + 'deg)'; }, { passive: true });
+  document.addEventListener('touchmove', ev => { if (pr && document.querySelector('.hgh')) { pr = null; ind.style.opacity = 0; return; } if (!pr) return; const dy = ev.touches[0].clientY - pr.y, dx = Math.abs(ev.touches[0].clientX - pr.x); if (dy < 0 || dx > dy) { pr.d = 0; ind.style.opacity = 0; return; } pr.d = Math.min(90, dy * 0.5); ind.style.opacity = Math.min(1, pr.d / 40); ind.style.transform = 'translate(-50%,' + (pr.d - 30) + 'px) rotate(' + (pr.d * 4) + 'deg)'; }, { passive: true });
   document.addEventListener('touchend', () => { if (!pr) return; const go = pr.d >= 45; pr = null; ind.style.opacity = 0; ind.style.transform = 'translate(-50%,-30px)'; if (go) { if (typeof render === 'function') render(); toast('更新しました'); } }, { passive: true });
   /* 長押し(0.55秒)で複製: data-lp に操作名 */
   let lp = null;
@@ -61,4 +61,38 @@ function fxDrag(handleSel, itemSel, onDone) {
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
 }
 fxDrag('[data-xdrag]', '.card.en', els => dragEntries(els));
-fxDrag('[data-hdrag]', '.hw', els => dragHome(els));
+/* ホームのセクション: 長押しで浮かせて順番を入れ替え(長押しすると右上の×も出る) */
+(function () {
+  let st = null, g = null, iv = null;
+  const sc = () => document.querySelector('.main .scroll');
+  const start = () => {
+    const it = st.it, r = it.getBoundingClientRect(); st.on = true; st.oy = st.y - r.top;
+    try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
+    g = it.cloneNode(true); g.classList.add('hgh'); g.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px'; document.body.appendChild(g);
+    it.classList.add('hph'); iv = setInterval(() => { const s = sc(); if (!s || !st) return; const b = s.getBoundingClientRect(); if (st.ly < b.top + 70) s.scrollTop -= 14; else if (st.ly > b.bottom - 90) s.scrollTop += 14; place(); }, 16);
+  };
+  const place = () => {
+    if (!st || !st.on) return; const y = st.ly, it = st.it, list = it.parentNode;
+    g.style.top = (y - st.oy) + 'px';
+    const items = Array.prototype.filter.call(list.children, x => x !== it && x.classList.contains('hw'));
+    const nxt = items.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; });
+    if (nxt) { if (it.nextElementSibling !== nxt) list.insertBefore(it, nxt); } else if (items.length) { const last = items[items.length - 1]; if (last.nextElementSibling !== it) last.after(it); }
+  };
+  document.addEventListener('pointerdown', ev => {
+    if ((ev.pointerType === 'mouse' && ev.button !== 0) || ev.target.closest('.hx,input,select,textarea,.swp,.swk') || V.tab !== 'home' || topSh()) return;
+    const it = ev.target.closest('.hw'); if (!it) return;
+    st = { it, x: ev.clientX, y: ev.clientY, ly: ev.clientY, on: false }; st.t = setTimeout(() => { if (st) start(); }, 480);
+  });
+  document.addEventListener('pointermove', ev => { if (!st) return; if (!st.on) { if (Math.hypot(ev.clientX - st.x, ev.clientY - st.y) > 10) { clearTimeout(st.t); st = null; } return; } st.ly = ev.clientY; place(); });
+  document.addEventListener('touchmove', ev => { if (st && st.on && ev.cancelable) ev.preventDefault(); }, { passive: false });
+  const end = () => {
+    if (!st) return; clearTimeout(st.t); const x = st; st = null; if (!x.on) return;
+    clearInterval(iv); if (g) g.remove(); g = null; x.it.classList.remove('hph');
+    const sup = e => { e.stopPropagation(); e.preventDefault(); }; document.addEventListener('click', sup, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', sup, true), 400);
+    V.hxId = x.it.dataset.id; clearTimeout(V._hxT); V._hxT = setTimeout(() => { V.hxId = null; document.querySelectorAll('.hw.hxs').forEach(e => e.classList.remove('hxs')); }, 4500);
+    dragHome(Array.prototype.filter.call(x.it.parentNode.children, c => c.classList.contains('hw')));
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('pointerdown', ev => { if (V.hxId && !ev.target.closest('.hx')) { V.hxId = null; document.querySelectorAll('.hw.hxs').forEach(e => e.classList.remove('hxs')); } }, true);
+  document.addEventListener('contextmenu', ev => { if (ev.target.closest('.hw')) ev.preventDefault(); });
+})();

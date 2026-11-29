@@ -149,6 +149,7 @@ function dragEntries(els) {
   const order = els.map(e => +e.dataset.ei); if (order.every((v, i) => v === i) || order.length !== w.entries.length) return;
   pushUndo(d); w.entries = order.map(i => w.entries[i]); save(); render();
 }
+function xfade() { const s = document.querySelector('.main .scroll'); if (s && !FX.reduce) { s.classList.remove('xf'); void s.offsetWidth; s.classList.add('xf'); } }
 function dragHome(els) {
   const vis = els.map(e => e.dataset.id), o = S.settings.homeOrder, hid = S.settings.homeHide; let k = 0;
   S.settings.homeOrder = o.map(id => (hid.includes(id) || !B_has(id)) ? id : vis[k++] || id); save(); render();
@@ -176,9 +177,11 @@ function repsDone(ei, si) { /* 回数を入れたらそのセットを記録済�
     if (first) {
       if (ex.type === 'wr') { const v = e1rm(s.kg, s.reps), prev = bestE1(e.ex, s); if (prev > 0 && v > prev + 0.01) showPB(ex.name, v, prev); }
       startTimer(exRest(ex));
+      try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
     }
   }
-  save(); render();
+  if (first) V.popSet = { ei, si };
+  save(); render(); V.popSet = null;
 }
 function icsDownload() {
   const txt = buildIcs(), a = document.createElement('a');
@@ -187,7 +190,7 @@ function icsDownload() {
 }
 
 const A = {
-  tab: el => { V.tab = el.dataset.t; V._ms = 0; V._skip = 1; render(); },
+  tab: el => { V.tab = el.dataset.t; V._ms = 0; V._skip = 1; render(); xfade(); },
   close: () => pop(),
   closeWork, finish: finishWork,
   closePick: () => { const sh = topSh(); if (sh && sh.startAfter && ensureDay(sh.d).entries.length) { const d = sh.d; startSession(d); save(); V.stack.pop(); push({ t: 'work', d }); } else { if (sh && sh.startAfter) cleanupEmptyDay(sh.d); pop(); } },
@@ -204,7 +207,7 @@ const A = {
   calPrev: () => { const [y, m] = V.cm.split('-').map(Number), d = new Date(y, m - 2, 1); V.cm = ymd(d).slice(0, 7); render(); },
   calNext: () => { const [y, m] = V.cm.split('-').map(Number), d = new Date(y, m, 1); V.cm = ymd(d).slice(0, 7); render(); },
   hcSel: el => { V.sel = el.dataset.d; V.cm = el.dataset.d.slice(0, 7); V.tab = 'hist'; V.hist = 'cal'; V._ms = 0; V._skip = 1; render(); },
-  histMode: el => { V.hist = el.dataset.v; V._ms = 0; V._skip = 1; render(); },
+  histMode: el => { V.hist = el.dataset.v; V._ms = 0; V._skip = 1; render(); xfade(); },
   selDay: el => { setSel(addD(V.sel, parseInt(el.dataset.v, 10))); },
   rng: el => { V.rng = el.dataset.v; render(); },
   themeColor: el => { S.settings.themeColor = el.dataset.v; save(); render(); },
@@ -253,7 +256,7 @@ const A = {
   delSet: el => { pushUndo(curD()); const e = curWork().entries[dnum(el)]; if (e.sets.length > 1) { e.sets.pop(); save(); render(); } },
   delEntry: el => { V.delAsk = dnum(el); render(); },
   undo: () => doUndo(),
-  homeEdit: () => { V.homeEdit = !V.homeEdit; render(); },
+  homeRest: () => { V.homeRest = !V.homeRest; render(); },
   homeHide: el => { const h = S.settings.homeHide, k = el.dataset.id; if (!h.includes(k)) h.push(k); save(); render(); toast('非表示にしました(下の一覧から戻せます)'); },
   homeShow: el => { const h = S.settings.homeHide, i = h.indexOf(el.dataset.id); if (i >= 0) h.splice(i, 1); save(); render(); },
   pmode: el => { V.pmode = el.dataset.v === 'm' ? 'm' : 'w'; render(); },
@@ -334,6 +337,7 @@ const I = {
   exrest: el => { topSh().draft.rest = num(el.value, 90); topSh()._restSet = true; }
 };
 const C = {
+  volGoal: el => { S.settings.volGoal = clamp(Math.round(num(el.value)), 0, 1000000); save(); render(); },
   heroSlot: el => { const i = parseInt(el.dataset.k, 10), h = S.settings.hero, v = el.value, j = h.indexOf(v); if (j >= 0 && j !== i) h[j] = h[i]; h[i] = v; save(); render(); },
   rmex: el => { V.rmex = el.value; render(); },
   prefill: el => { S.settings.prefill = el.value === 'blank' ? 'blank' : 'last'; save(); },

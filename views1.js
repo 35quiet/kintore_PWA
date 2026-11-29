@@ -144,28 +144,35 @@ function viewHome() {
         '<div class="tdf">' + (live ? '続きを記録する' : '開く') + ico('right') + '</div></button>';
     } else B.today = ''; }
   B.week = '<section class="card wkc"><div>' + ring(wdn / wg, 'var(--acc)', wdn + '/' + wg, '日', 78) + '</div><div class="wkb"><div class="ct">' + ico('target') + '今週の目標</div><b>' + (wdn >= wg ? '達成!おつかれさま' : 'あと ' + (wg - wdn) + ' 日') + '</b><div class="wkd">' + [0, 1, 2, 3, 4, 5, 6].map(i => { const d = addD(mon, i), s2 = dayState(d); return '<span class="' + (s2 === 'w' ? 'w' : d === t ? 'td' : '') + '">' + WD[dow(d)] + '</span>'; }).join('') + '</div></div></section>';
+  { const wk = [], pv = [];
+    for (let i = 7; i >= 0; i--) { const a = addD(mon, -7 * i), s2 = rangeStats(a, addD(a, 6)); wk.push({ label: pd(a).getMonth() + 1 + '/' + pd(a).getDate(), v: s2.vol, color: i === 0 ? 'var(--acc)' : 'var(--acc2)' }); if (i >= 1 && i <= 4 && s2.vol > 0) pv.push(s2.vol); }
+    const cur = wk[7].v, auto = pv.length ? Math.round(pv.reduce((a, b) => a + b, 0) / pv.length / 100) * 100 : 0, vg = S.settings.volGoal > 0 ? S.settings.volGoal : auto, pct = vg ? cur / vg : 0;
+    B.vol = '<section class="card volc"><div class="ct">' + ico('chart') + '週間ボリューム<span class="mut sm vgu">kg×回の合計</span></div>' + barChart(wk, { h: 96, fmt: v => v >= 1000 ? (v / 1000).toFixed(1) + 't' : Math.round(v), label: '週ごとの総ボリューム' }) +
+      (vg ? '<div class="vgb"><div class="vgt"><b>今週 ' + fmtN(cur) + ' / 目標 ' + fmtN(vg) + 'kg</b><span class="' + (pct >= 1 ? 'ok' : '') + '">' + (pct >= 1 ? '達成!' : Math.round(pct * 100) + '%') + '</span></div><div class="vbar"><i style="width:' + Math.min(100, pct * 100).toFixed(1) + '%"></i></div></div>' : '<p class="mut sm">記録がたまると、今週の達成率が出ます。</p>') +
+      '<label class="vgi"><span>週の目標(kg)</span><input type="number" inputmode="numeric" min="0" step="100" placeholder="自動' + (auto ? '(' + fmtN(auto) + ')' : '') + '" value="' + (S.settings.volGoal || '') + '" data-c="volGoal" aria-label="週間ボリュームの目標"></label><small class="mut">空欄なら直近4週の平均が目標になります</small></section>'; }
   B.backup = '<button class="bk" data-a="backup"><i>' + ico('copy') + '</i><div><b>バックアップ</b><small>' + (S.settings.lastBackup ? '最終 ' + new Date(S.settings.lastBackup).toLocaleDateString('ja-JP') + '。タップで書き出し' : '未実施。大切なデータをファイルに保存') + '</small></div>' + ico('right') + '</button>';
   B.streak = '<section class="card streak"><div class="fl">' + ico('flame') + '</div><div><div class="big"><b>' + st + '</b><span>日連続</span></div><small>' + (S.settings.countRest ? '休養日も連続に数える' : '休養日は連続に数えない') + (ts ? ' ・ 実トレ' + ts + '日連続' : '') + '</small></div></section>';
   const kc = sg.k === 'rest' ? 'rest' : sg.k === 'train' ? 'train' : '';
   B.sug = '<section class="card sug ' + kc + '"><div class="ct">' + ico(sg.k === 'rest' ? 'moon' : 'bolt') + esc(sg.title) + '</div><p class="mut">' + esc(sg.body) + '</p>' +
     (sg.btn === 'rest' ? '<button class="btn" data-a="restDay" data-d="' + t + '" data-v="1">今日を休養日にする</button>' : '') + (sg.btn === 'unrest' ? '<button class="btn" data-a="restDay" data-d="' + t + '" data-v="0">休養日を解除</button>' : '') + '</section>';
-  let rc = '<section class="card"><div class="ct">' + ico('flame') + '部位ごとの回復状況</div><div class="recg">';
+  let rc = '<section class="card"><div class="ct">' + ico('flame') + '部位ごとの疲労・休養の目安</div><div class="recg">';
+  const wsets = rangeStats(mon, addD(mon, 6)).bal;
   for (const p of MAIN_PARTS) {
-    const r = rec[p], c = r.st === 'bad' ? 'var(--bad)' : r.st === 'warn' ? 'var(--warn)' : 'var(--ok)';
-    rc += '<div class="rec"><i style="background:' + pcol(p) + '"></i><b>' + PN[p] + '</b><span style="color:' + c + '">' + (r.never ? '未記録' : r.st === 'ok' ? '回復済み' : remTxt(r.rem)) + '</span></div>';
+    const r = rec[p], c = r.st === 'bad' ? 'var(--bad)' : r.st === 'warn' ? 'var(--warn)' : 'var(--ok)', ws = wsets[p] || 0;
+    rc += '<div class="rec"><i style="background:' + pcol(p) + '"></i><b>' + PN[p] + '</b><span style="color:' + c + '">' + (r.never ? '未記録' : r.st === 'ok' ? '回復済み' : remTxt(r.rem)) + '</span><small>' + (r.never ? '休養の目安 ' + REC_H[p] / 24 + '日' : r.days + '日前 ・ 目安' + REC_H[p] / 24 + '日') + '</small><div class="rbar" title="今週のセット数(10〜20が目安)"><u style="width:' + Math.min(100, ws / 20 * 100) + '%;background:' + pcol(p) + '"></u><s></s></div><small>今週 ' + ws + 'セット</small></div>';
   }
-  B.rec = rc + '</div><small class="mut">運動後の経過時間からの目安です(大筋群72h/小筋群48h)</small></section>';
+  B.rec = rc + '</div><small class="mut">運動後の経過時間からの目安です(大筋群72h/小筋群48h)。下の棒は今週のセット数で、真ん中が10セット、右端が20セット(筋肥大の一般的な週の目安)です。</small></section>';
   B.goal = bigRings();
   B.quick = '<section class="card quick"><button class="qb" data-a="sheet" data-t="food">' + ico('meat') + 'たんぱく質 ' + foodTotal(t) + '/' + proteinGoal() + 'g</button><button class="qb" data-a="sheet" data-t="report">' + ico('rep') + '週・月レポート</button></section>';
   B.info = '<div class="info"><div class="it">INFORMATION</div>' + INFO.map(x => '<div><span>' + x[0] + '</span>' + esc(x[1]) + '</div>').join('') + '</div>';
-  const ed = !!V.homeEdit, hid = S.settings.homeHide;
-  h += ed ? '<div class="hed on"><div><b>ホームを編集中</b><small class="mut">つまんで並べ替え、×で非表示</small></div><button class="btn sm pri" data-a="homeEdit">完了</button></div>' : '<div class="hed"><button class="lnk" data-a="homeEdit">' + ico('drag') + '並べ替え・削除</button></div>';
-  S.settings.homeOrder.forEach(k => { if (!hid.includes(k) && B[k]) h += ed ? '<div class="hw" data-id="' + k + '"><span class="hdg" data-hdrag aria-label="ドラッグで並べ替え">' + ico('drag') + '</span><button class="hx" data-a="homeHide" data-id="' + k + '" aria-label="非表示にする">' + ico('x') + '</button><div class="hwb">' + B[k] + '</div></div>' : B[k]; });
-  if (ed && hid.filter(k => HOME_NAMES[k]).length) h += '<section class="card"><div class="ct">非表示のセクション</div><div class="chips wrap">' + hid.filter(k => HOME_NAMES[k]).map(k => '<button class="fc" data-a="homeShow" data-id="' + k + '">' + ico('plus') + HOME_NAMES[k] + '</button>').join('') + '</div></section>';
+  const hid = S.settings.homeHide;
+  S.settings.homeOrder.forEach(k => { if (!hid.includes(k) && B[k]) h += '<div class="hw' + (V.hxId === k ? ' hxs' : '') + '" data-id="' + k + '">' + B[k] + '<button class="hx" data-a="homeHide" data-id="' + k + '" aria-label="このセクションを非表示にする">' + ico('x') + '</button></div>'; });
+  { const hl = hid.filter(k => HOME_NAMES[k]);
+    if (hl.length) h += (V.homeRest ? '<section class="card"><div class="ct">非表示のセクション</div><div class="chips wrap">' + hl.map(k => '<button class="fc" data-a="homeShow" data-id="' + k + '">' + ico('plus') + HOME_NAMES[k] + '</button>').join('') + '</div></section>' : '') + '<button class="lnk hrs" data-a="homeRest">' + (V.homeRest ? '閉じる' : '非表示のセクションを戻す(' + hl.length + ')') + '</button>'; }
   if (!isStandalone() && !S.settings.hideInstall) h += '<section class="card inst"><b>ホーム画面に追加しましょう</b><p class="mut">Safariの共有ボタン →「ホーム画面に追加」で、アプリのように全画面で使えます。</p><button class="btn" data-a="hideInstall">閉じる</button></section>';
   return h + '<div class="sp"></div></div></div>';
 }
-const INFO = [['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
+const INFO = [['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
 function viewHist() {
   const seg = '<div class="seg">' + [['cal', '履歴'], ['graph', '分析']].map(p => '<button class="' + ((V.hist || 'cal') === p[0] ? 'on' : '') + '" data-a="histMode" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
   const h = (V.hist || 'cal') === 'graph' ? viewGraph() : viewCal();
@@ -250,6 +257,11 @@ function vsLast(e, d) {
   }
   return h;
 }
+function goalBar(id, ex) { /* 目標重量ライン: 推定1RMが目標にどこまで近いか */
+  const g = S.goals[id]; if (!(ex.type === 'wr' && g > 0)) return '';
+  const b = bestE1(id), p = clamp(b / g, 0, 1);
+  return '<button class="gbar" data-a="sheet" data-t="goals" aria-label="目標を変更"><span class="gbt">' + ico('target') + '目標 ' + fmtKg(g) + 'kg(推定1RM)</span><span class="gbp ' + (b >= g ? 'ok' : '') + '">' + (b >= g ? '達成!' : 'あと ' + fmtKg(g - b) + 'kg') + '</span><i class="gbl"><u style="width:' + (p * 100).toFixed(1) + '%"></u><s></s></i></button>';
+}
 function viewWorkout(sh) {
   const d = sh.d, w = ensureDay(d), live = S.active && S.active.d === d, t = ymd();
   let h = '<header class="hd">' + backBtn('closeWork') + '<div class="ht"><b>' + fmtMD(d) + (d === t ? ' のトレーニング' : ' の記録') + '</b><small id="wkEl">' + (w.astart ? ico('timer', 'sm') + '経過 ' + fmtDur(autoMs(w)) : (w.dur ? ico('timer', 'sm') + '所要 ' + fmtMin(w.dur / 60000) : (live ? '' : '時間は未計測'))) + '</small></div><button class="btn pri sm" data-a="finish">' + (live ? '終了' : '完了') + '</button></header><div class="scroll"><div class="pad">';
@@ -258,7 +270,7 @@ function viewWorkout(sh) {
   w.entries.forEach((e, ei) => {
     const ex = entryEx(e);
     h += '<section class="card en" data-ei="' + ei + '"><div class="eh"><span class="xh" data-xdrag aria-label="ドラッグで種目を並べ替え">' + ico('drag') + '</span>' + partDot(ex.parts[0], 1) + '<div class="en-t"><b>' + esc(ex.name) + '</b><small>' + ex.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[ex.equip] + ' ・ 休憩' + exRest(ex) + '秒</small></div><button class="ib sm" data-a="delEntry" data-ei="' + ei + '" aria-label="種目を削除">' + ico('trash') + '</button></div><div class="vsr">' + vsLast(e, d) + '</div>' + (V.delAsk === ei ? '<div class="delask">' + swpHtml('delEntryOk', 'スワイプして種目を削除') + '<button class="lnk" data-a="delCancel">やめる</button></div>' : '');
-    h += '<div class="sh"><span>#</span><span>' + (ex.type === 'wr' ? 'kg' : '') + '</span><span>' + (ex.type === 'time' ? '秒' : '回') + '</span><span>RPE</span></div>';
+    h += goalBar(e.ex, ex) + '<div class="sh"><span>#</span><span>' + (ex.type === 'wr' ? 'kg' : '') + '</span><span>' + (ex.type === 'time' ? '秒' : '回') + '</span><span>RPE</span></div>';
     const lastS = lastSession(e.ex, d);
     e.sets.forEach((s, si) => {
       const ph = lastS && lastS.sets[si] ? lastS.sets[si] : null, show = S.settings.prefill === 'blank' ? ph : null;
@@ -266,7 +278,7 @@ function viewWorkout(sh) {
       if (isDone(s) && ph) { const dk = Math.round((s.kg - ph.kg) * 10) / 10, dr = s.reps - ph.reps, u = ex.type === 'time' ? '秒' : '回', sg = n => (n > 0 ? '+' : '') + n;
         const parts = []; if (ex.type === 'wr' && dk) parts.push('<em class="' + (dk > 0 ? 'up' : 'dn') + '">' + sg(dk) + 'kg</em>'); if (dr) parts.push('<em class="' + (dr > 0 ? 'up' : 'dn') + '">' + sg(dr) + u + '</em>');
         df = parts.length ? '<div class="dfl">前回比 ' + parts.join(' ') + '</div>' : '<div class="dfl">前回と同じ</div>'; }
-      h += '<div class="sr' + (isDone(s) ? ' dn' : '') + (V.newSet && V.newSet.ei === ei && V.newSet.si === si ? ' new' : '') + '"><span class="n" data-lp="dupSet" data-ei="' + ei + '" data-si="' + si + '" title="長押しでこのセットを複製">' + (si + 1) + '</span>' +
+      h += '<div class="sr' + (isDone(s) ? ' dn' : '') + (V.newSet && V.newSet.ei === ei && V.newSet.si === si ? ' new' : '') + (V.popSet && V.popSet.ei === ei && V.popSet.si === si ? ' pop' : '') + '"><span class="n" data-lp="dupSet" data-ei="' + ei + '" data-si="' + si + '" title="長押しでこのセットを複製">' + (si + 1) + '</span>' +
         (ex.type === 'wr' ? '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + (s.kg || '') + '" placeholder="' + (show ? show.kg : '') + '" data-i="kg" data-ei="' + ei + '" data-si="' + si + '" aria-label="重量">' : '<span></span>') +
         '<input type="number" inputmode="numeric" step="1" min="0" value="' + (s.reps || '') + '" placeholder="' + (show ? show.reps : '') + '" data-i="reps" data-ei="' + ei + '" data-si="' + si + '" aria-label="回数">' +
         '<select data-c="rpe" data-ei="' + ei + '" data-si="' + si + '" aria-label="きつさ(RPE)"><option value="">-</option>' + [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map(v => '<option' + (s.rpe === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' + df;
@@ -288,17 +300,18 @@ function timerBar() {
 function viewPick(sh) {
   const used = exUsage(), q = kana(sh.q || '');
   let list = allEx().filter(e => (!sh.part || (sh.part === 'fav' ? S.fav[e.id] : e.parts.includes(sh.part))) && (!sh.equip || e.equip === sh.equip) && (!q || exHit(e, q)));
-  list.sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || (a.custom === b.custom ? 0 : a.custom ? -1 : 1));
+  list.sort((a, b) => (S.fav[b.id] ? 1 : 0) - (S.fav[a.id] ? 1 : 0) || (used[b.id] || 0) - (used[a.id] || 0) || (a.custom === b.custom ? 0 : a.custom ? -1 : 1));
   const added = sh.mode === 'routine' ? ((S.routine[sh.dow] || {}).exIds || []) : ensureDay(sh.d).entries.map(e => e.ex);
   let h = '<header class="hd">' + backBtn('closePick') + '<div class="ht"><b>種目を選ぶ</b><small>' + list.length + '件</small></div><button class="btn pri sm" data-a="closePick">' + (sh.startAfter ? '開始' : '完了') + '</button></header>';
   h += '<div class="pk"><input type="search" class="srch" placeholder="種目名で検索" value="' + esc(sh.q || '') + '" data-i="pq" aria-label="種目検索">';
-  h += '<div class="chips">' + [['', 'すべて'], ['fav', '★お気に入り']].concat(PARTS).map(p => '<button class="fc' + ((sh.part || '') === p[0] ? ' on' : '') + '" data-a="pf" data-k="part" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
+  { const pins = allEx().filter(e => S.fav[e.id]); if (pins.length && !sh.part && !q && !sh.equip) h += '<div class="chips pinr"><span class="pl">' + ico('star') + '</span>' + pins.map(e => '<button class="fc' + (added.includes(e.id) ? ' on' : '') + '" data-a="pickEx" data-id="' + e.id + '">' + esc(e.name) + '</button>').join('') + '</div>'; }
+  h += '<div class="chips">' + [['', 'すべて'], ['fav', '★ピン留め']].concat(PARTS).map(p => '<button class="fc' + ((sh.part || '') === p[0] ? ' on' : '') + '" data-a="pf" data-k="part" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
   h += '<div class="chips">' + [['', '器具:すべて']].concat(EQ).map(p => '<button class="fc' + ((sh.equip || '') === p[0] ? ' on' : '') + '" data-a="pf" data-k="equip" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div></div>';
   h += '<div class="scroll"><div class="pad tight">';
   if (!list.length) h += '<div class="empty">該当する種目がありません</div>';
   for (const e of list) {
     const on = added.includes(e.id);
-    h += '<div class="pi' + (on ? ' on' : '') + '"><button class="pm" data-a="pickEx" data-id="' + e.id + '">' + partDot(e.parts[0], 1) + '<div><b>' + esc(e.name) + (e.custom ? ' <em>自作</em>' : '') + '</b><small>' + e.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[e.equip] + (used[e.id] ? ' ・ ' + used[e.id] + '回実施' : '') + '</small></div><span class="tg">' + (on ? ico('check') : ico('plus')) + '</span></button><button class="ib sm fv' + (S.fav[e.id] ? ' on' : '') + '" data-a="fav" data-id="' + e.id + '" aria-label="お気に入り">' + ico('star') + '</button></div>';
+    h += '<div class="pi' + (on ? ' on' : '') + (S.fav[e.id] ? ' pin' : '') + '"><button class="pm" data-a="pickEx" data-id="' + e.id + '">' + partDot(e.parts[0], 1) + '<div><b>' + esc(e.name) + (e.custom ? ' <em>自作</em>' : '') + '</b><small>' + e.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[e.equip] + (used[e.id] ? ' ・ ' + used[e.id] + '回実施' : '') + '</small></div><span class="tg">' + (on ? ico('check') : ico('plus')) + '</span></button><button class="ib sm fv' + (S.fav[e.id] ? ' on' : '') + '" data-a="fav" data-id="' + e.id + '" aria-label="ピン留め">' + ico('star') + '</button></div>';
   }
   h += '<button class="btn big" data-a="newEx">' + ico('plus') + '種目を自作する</button><div class="sp"></div></div></div>';
   return h;
