@@ -161,3 +161,9 @@ button.hs1{font:inherit;color:#fff;position:relative;width:100%}
 .hmode{top:auto;right:auto;bottom:3px;left:50%;transform:translateX(-50%)}.hmode i{width:4px;height:4px}
 
 .hs1.t-goal{padding-bottom:12px}
+
+.tdy{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}.tdy.live{border:2px solid var(--acc)}
+.tdh{display:flex;align-items:center;justify-content:space-between;gap:8px}.tdh b{display:flex;align-items:center;gap:6px;font-size:16px}.tdh b .ic{color:var(--acc);width:20px;height:20px}
+.tdc{font-size:12px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:99px;padding:3px 10px;white-space:nowrap}
+.tdy ul{list-style:none;margin:8px 0 0;padding:0}.tdy li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.tdy li:first-child{border-top:0}.tdy .tn{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tdy li small{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.tdf{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:8px;color:var(--acc);font-weight:800;font-size:14px}.tdf .ic{width:16px;height:16px}

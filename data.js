@@ -1,6 +1,6 @@
 'use strict';
 /* 筋トレ管理 PWA - 固定データ(種目・色・定数) */
-const VER = '1.5.1';
+const VER = '1.5.2';
 
 const PARTS = [['chest','胸'],['back','背中'],['sho','肩'],['arm','腕'],['leg','脚'],['abs','腹'],['full','全身']];
 const PN = Object.fromEntries(PARTS);
@@ -85,8 +85,8 @@ const FOOD_BUILTIN = [
 /* テーマカラー [名前, 主色, 副色] */
 const THEMES = {orange:['オレンジ','#ff5a36','#ff8a3c'],red:['レッド','#d63c36','#ea5a52'],blue:['ブルー','#2f6df6','#4c8dff'],green:['グリーン','#16a870','#2ec48a'],purple:['パープル','#7c4dff','#a46bff'],pink:['ピンク','#e5497f','#ff7eb6']};
 /* ホーム画面のブロック */
-const HOME_IDS = ['btn','week','backup','sug','rec','goal','quick','info'];
-const HOME_NAMES = {btn:'トレーニング追加ボタン',week:'今週の目標(トレ日数)',backup:'バックアップ',sug:'休養日・メニューの提案',rec:'部位ごとの回復状況',goal:'1RMの目標',quick:'たんぱく質・レポート',info:'お知らせ'};
+const HOME_IDS = ['btn','today','week','backup','sug','rec','goal','quick','info'];
+const HOME_NAMES = {btn:'トレーニング追加ボタン',today:'今日のトレーニング(追加した種目)',week:'今週の目標(トレ日数)',backup:'バックアップ',sug:'休養日・メニューの提案',rec:'部位ごとの回復状況',goal:'1RMの目標',quick:'たんぱく質・レポート',info:'お知らせ'};
 
 /* ホーム上部の枠に出せる内容 */
 const HERO_IDS = ['streak','goal','reco','week','protein','vol'];

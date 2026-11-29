@@ -80,6 +80,7 @@ function fixState(x) {
   o.settings.height = (o.settings.height >= 100 && o.settings.height <= 250) ? Math.round(o.settings.height * 10) / 10 : 0;
   o.settings.weekGoal = clamp(Math.round(num(o.settings.weekGoal, 3)), 1, 7);
   const ho = Array.isArray(o.settings.homeOrder) ? o.settings.homeOrder.filter((k, i, a) => HOME_IDS.includes(k) && a.indexOf(k) === i) : [];
+  if (!ho.includes('today')) { const bi = ho.indexOf('btn'); ho.splice(bi >= 0 ? bi + 1 : 0, 0, 'today'); }
   HOME_IDS.forEach(k => { if (!ho.includes(k)) ho.push(k); });
   o.settings.homeOrder = ho;
   o.settings.homeHide = Array.isArray(o.settings.homeHide) ? o.settings.homeHide.filter((k, i, a) => HOME_IDS.includes(k) && a.indexOf(k) === i) : [];

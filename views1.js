@@ -124,6 +124,15 @@ function viewHome() {
     if (opts.length) B.btn += '<div class="btns col">' + opts.join('') + '</div>';
   }
   const wg = S.settings.weekGoal, wdn = rangeStats(mon, addD(mon, 6)).n;
+  { const tw = S.work[t], ents = tw ? tw.entries : [];
+    if (ents.length || act) {
+      const tdn = ents.reduce((n, e) => n + e.sets.filter(isDone).length, 0), live = !!(act && S.active.d === t);
+      const stx = live ? 'トレーニング中' : (tdn ? '記録済み' : '準備中');
+      B.today = '<button class="tdy' + (live ? ' live' : '') + '" data-a="' + (live ? 'cont' : 'openDay') + '" data-d="' + t + '"><div class="tdh"><b>' + ico('dumb') + '今日のトレーニング</b><span class="tdc">' + stx + (tw && tw.start ? ' ・ ' + new Date(tw.start).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + '開始' : '') + '</span></div>' +
+        (ents.length ? '<ul>' + ents.map(e => { const ex = entryEx(e), ds = e.sets.filter(isDone), bs = ds.reduce((m, x) => (!m || e1rm(x.kg, x.reps) > e1rm(m.kg, m.reps) || (!(x.kg > 0) && x.reps > m.reps)) ? x : m, null);
+          return '<li>' + partDot(ex.parts[0], 1) + '<span class="tn">' + esc(ex.name) + '</span><small>' + (ds.length ? ds.length + 'セット' + (bs ? ' ・ ' + (ex.type === 'wr' && bs.kg > 0 ? bs.kg + 'kg×' + bs.reps : bs.reps + (ex.type === 'time' ? '秒' : '回')) : '') : '未入力') + '</small></li>'; }).join('') + '</ul>' : '<p class="mut sm">まだ種目がありません</p>') +
+        '<div class="tdf">' + (live ? '続きを記録する' : '開く') + ico('right') + '</div></button>';
+    } else B.today = ''; }
   B.week = '<section class="card wkc"><div>' + ring(wdn / wg, 'var(--acc)', wdn + '/' + wg, '日', 78) + '</div><div class="wkb"><div class="ct">' + ico('target') + '今週の目標</div><b>' + (wdn >= wg ? '達成!おつかれさま' : 'あと ' + (wg - wdn) + ' 日') + '</b><div class="wkd">' + [0, 1, 2, 3, 4, 5, 6].map(i => { const d = addD(mon, i), s2 = dayState(d); return '<span class="' + (s2 === 'w' ? 'w' : d === t ? 'td' : '') + '">' + WD[dow(d)] + '</span>'; }).join('') + '</div></div></section>';
   B.backup = '<button class="bk" data-a="backup"><i>' + ico('copy') + '</i><div><b>バックアップ</b><small>' + (S.settings.lastBackup ? '最終 ' + new Date(S.settings.lastBackup).toLocaleDateString('ja-JP') + '。タップで書き出し' : '未実施。大切なデータをファイルに保存') + '</small></div>' + ico('right') + '</button>';
   B.streak = '<section class="card streak"><div class="fl">' + ico('flame') + '</div><div><div class="big"><b>' + st + '</b><span>日連続</span></div><small>' + (S.settings.countRest ? '休養日も連続に数える' : '休養日は連続に数えない') + (ts ? ' ・ 実トレ' + ts + '日連続' : '') + '</small></div></section>';
