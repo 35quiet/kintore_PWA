@@ -37,7 +37,7 @@ function defState() {
       device: 'iPhone', lastSaved: 0, lastBackup: 0, hideInstall: false
     },
     custom: [], exOv: {}, fav: {}, work: {}, rest: {}, body: {}, food: {}, foodPreset: [],
-    goals: {}, routine: {}, active: null, timer: null, sw: null, demo: {}, pcOther: {}
+    goals: {}, routine: {}, active: null, timer: null, sw: null, pcOther: {}
   };
 }
 function cleanSet(s) {
@@ -126,7 +126,12 @@ function fixState(x) {
   if (isObj(x.active) && typeof x.active.d === 'string' && DATE_RE.test(x.active.d)) o.active = { d: x.active.d };
   if (isObj(x.sw) && typeof x.sw.d === 'string' && DATE_RE.test(x.sw.d)) o.sw = { d: x.sw.d, run: !!x.sw.run, t0: num(x.sw.t0), acc: Math.max(0, num(x.sw.acc)) };
   if (isObj(x.timer) && x.timer.end > 0 && x.timer.total > 0) o.timer = { end: num(x.timer.end), total: num(x.timer.total) };
-  if (isObj(x.demo)) o.demo = { routine: !!x.demo.routine, goals: !!x.demo.goals };
+  /* 旧バージョンのデモデータを一度だけ掃除(デモ機能は廃止) */
+  for (const d of Object.keys(o.work)) if (o.work[d].demo) delete o.work[d];
+  for (const d of Object.keys(o.body)) if (o.body[d].demo) delete o.body[d];
+  for (const d of Object.keys(o.food)) { o.food[d] = o.food[d].filter(f => !f.demo); if (!o.food[d].length) delete o.food[d]; }
+  if (isObj(x.demo)) { if (x.demo.routine) o.routine = {}; if (x.demo.goals) o.goals = {}; }
+  delete o.demo;
   if (isObj(x.pcOther)) o.pcOther = x.pcOther;
   return o;
 }
@@ -330,76 +335,6 @@ function autoStart(d) { /* 今日の記録に種目が入った瞬間に、自�
 }
 function startSession(d) { S.active = { d }; autoStart(d); }
 function cleanupEmptyDay(d) { const w = S.work[d]; if (w && !w.entries.length && !w.dur) delete S.work[d]; }
-
-/* ---------- デモデータ ---------- */
-function seedDemo() {
-  const today = ymd(), start = addD(today, -84);
-  let seed = 7;
-  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-  const r25 = v => Math.round(v / 2.5) * 2.5;
-  if (!Object.keys(S.routine).length) {
-    S.routine = {
-      0: { rest: true },
-      1: { name: '胸・腕', parts: ['chest','arm'], exIds: ['bench','x006','x040','x060'] },
-      2: { name: '背中', parts: ['back'], exIds: ['deadlift','x027','x029','x030'] },
-      3: { rest: true },
-      4: { name: '脚', parts: ['leg'], exIds: ['squat','x088','x094'] },
-      5: { name: '肩・腹', parts: ['sho','abs'], exIds: ['ohp','x052','x120'] },
-      6: { name: '背中・腕', parts: ['back','arm'], exIds: ['x028','x029','x058'] }
-    };
-    S.demo.routine = true;
-  }
-  const byName = n => { const e = allEx().find(x => x.name === n); return e ? e.id : null; };
-  const plan = {
-    1: [['bench', 60, 1.0], [byName('ダンベルフライ'), 20, 0.4], [byName('ケーブルプッシュダウン'), 25, 0.5], [byName('ダンベルカール'), 12, 0.3]],
-    2: [['deadlift', 90, 1.0], [byName('ラットプルダウン'), 45, 0.6], [byName('シーテッドケーブルロウ'), 40, 0.6]],
-    4: [['squat', 80, 1.0], [byName('レッグプレス'), 120, 1.4], [byName('ルーマニアンデッドリフト'), 70, 0.8]],
-    5: [['ohp', 35, 1.0], [byName('サイドレイズ'), 8, 0.2], [byName('クランチ'), 0, 0]],
-    6: [[byName('ベントオーバーロウ'), 50, 0.8], [byName('ハンマーカール'), 12, 0.3], [byName('ケーブルカール'), 25, 0.4]]
-  };
-  for (let d = start; d < today; d = addD(d, 1)) {
-    const p = plan[dow(d)];
-    if (!p) continue;
-    const wk = diffDays(d, start) / 7;
-    if (rnd() < 0.12 && diffDays(today, d) > 9) continue;
-    const base = pd(d).getTime() + (18 + rnd()) * 3600e3;
-    let t = base;
-    const entries = [];
-    for (const [id, kg0, gain] of p) {
-      if (!id) continue;
-      const ex = exById(id);
-      const kg = ex.type === 'wr' ? Math.max(0, r25(kg0 + wk * gain * 1.6)) : 0;
-      const sets = [];
-      for (let i = 0; i < 3 + (rnd() < 0.3 ? 1 : 0); i++) {
-        t += (2 + rnd() * 1.5) * 60e3;
-        sets.push({ kg: ex.type === 'wr' ? kg : 0, reps: ex.type === 'time' ? 45 : (ex.type === 'reps' ? 15 + Math.floor(rnd() * 5) : 8 + Math.floor(rnd() * 3) - (i > 1 ? 1 : 0)), rpe: [7, 7.5, 8, 8.5, 9][Math.floor(rnd() * 5)], ts: Math.round(t) });
-      }
-      entries.push({ ex: id, sets });
-    }
-    S.work[d] = { dur: Math.round(t + 4 * 60e3) - Math.round(base - 6 * 60e3), entries, demo: true };
-  }
-  for (let d = start, i = 0; d <= today; d = addD(d, 3), i++) {
-    if (!S.body[d]) S.body[d] = { w: Math.round((74.2 - i * 0.065 + (rnd() - .5) * .3) * 10) / 10, f: Math.round((18 - i * 0.04 + (rnd() - .5) * .2) * 10) / 10, demo: true };
-  }
-  for (let i = 0; i < 7; i++) {
-    const d = addD(today, -i);
-    if (S.food[d]) continue;
-    S.food[d] = [{ id: 'd' + i + 'a', t: '7:30', name: 'ゆで卵×2', g: 12, demo: true }, { id: 'd' + i + 'b', t: '12:10', name: '鶏むね肉150g', g: 35, demo: true }, { id: 'd' + i + 'c', t: '15:30', name: 'プロテイン', g: 20, demo: true }, { id: 'd' + i + 'd', t: '19:00', name: '納豆×3', g: 24 + (i % 3) * 8, demo: true }];
-  }
-  if (!Object.keys(S.goals).length) { S.goals = { bench: 100, squat: 140, deadlift: 160, ohp: 60 }; S.demo.goals = true; }
-  if (!S.settings.targetWeight) S.settings.targetWeight = 70;
-  save();
-}
-function removeDemo() {
-  for (const d of Object.keys(S.work)) if (S.work[d].demo) delete S.work[d];
-  for (const d of Object.keys(S.body)) if (S.body[d].demo) delete S.body[d];
-  for (const d of Object.keys(S.food)) { S.food[d] = S.food[d].filter(f => !f.demo); if (!S.food[d].length) delete S.food[d]; }
-  if (S.demo.routine) S.routine = {};
-  if (S.demo.goals) S.goals = {};
-  S.demo = {};
-  S.active = null; S.timer = null;
-  save();
-}
 
 /* ---------- グラフ期間・目標達成予測 ---------- */
 function rangeFrom() { const t = ymd(); return V.rng === 'm1' ? addD(t, -29) : V.rng === 'm3' ? addD(t, -89) : '0000-01-01'; }

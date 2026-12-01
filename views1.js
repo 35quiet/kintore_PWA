@@ -168,7 +168,7 @@ function viewHome() {
   if (!isStandalone() && !S.settings.hideInstall) h += '<section class="card inst"><b>ホーム画面に追加しましょう</b><p class="mut">Safariの共有ボタン →「ホーム画面に追加」で、アプリのように全画面で使えます。</p><button class="btn" data-a="hideInstall">閉じる</button></section>';
   return h + '<div class="sp"></div></div></div>';
 }
-const INFO = [['2026/11/30', 'ホーム上段の目標を一度に表示、他のタブも長押しで並べ替え、カレンダーのズレを修正しました(Ver.2.2.1)'], ['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
+const INFO = [['2026/12/01', 'デモデータ機能を削除、検索欄のフリック入力を修正、カレンダーの選択表示を色だけの変化にしました(Ver.2.2.2)'], ['2026/11/30', 'ホーム上段の目標を一度に表示、他のタブも長押しで並べ替え、カレンダーのズレを修正しました(Ver.2.2.1)'], ['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
 function viewHist() {
   const seg = '<div class="seg">' + [['cal', '履歴'], ['graph', '分析']].map(p => '<button class="' + ((V.hist || 'cal') === p[0] ? 'on' : '') + '" data-a="histMode" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
   const h = (V.hist || 'cal') === 'graph' ? viewGraph() : viewCal();
@@ -202,7 +202,7 @@ function viewCal() {
     let dots = '';
     if (s === 'w') dots = st.parts.slice(0, 3).map(p => partDot(p)).join('');
     else if (S.rest[d] || (isRestDay(d) && d < t)) dots = '<em>休</em>';
-    h += '<button class="dc' + (d === t ? ' today' : '') + (d === V.sel ? ' sel' : '') + (s === 'w' ? ' w' : s === 'r' ? ' r' : '') + '" data-a="calSel" data-d="' + d + '"><b>' + n + '</b><div class="dd">' + dots + '</div></button>';
+    h += '<button class="dc' + (d === t ? ' today' : '') + (d === V.sel ? ' dsel' : '') + (s === 'w' ? ' w' : s === 'r' ? ' r' : '') + '" data-a="calSel" data-d="' + d + '"><b>' + n + '</b><div class="dd">' + dots + '</div></button>';
   }
   h += '</div><div class="leg">' + MAIN_PARTS.map(p => '<span>' + partDot(p) + PN[p] + '</span>').join('') + '</div></section>';
   h += dayDetail(V.sel) + '</div><div class="sp"></div></div></div>';
@@ -293,22 +293,32 @@ function timerBar() {
 }
 
 /* ---------- 種目選択 ---------- */
-function viewPick(sh) {
+function pickRows(sh) {
   const used = exUsage(), q = kana(sh.q || '');
   let list = allEx().filter(e => (!sh.part || (sh.part === 'fav' ? S.fav[e.id] : e.parts.includes(sh.part))) && (!sh.equip || e.equip === sh.equip) && (!q || exHit(e, q)));
   list.sort((a, b) => (S.fav[b.id] ? 1 : 0) - (S.fav[a.id] ? 1 : 0) || (used[b.id] || 0) - (used[a.id] || 0) || (a.custom === b.custom ? 0 : a.custom ? -1 : 1));
   const added = sh.mode === 'routine' ? ((S.routine[sh.dow] || {}).exIds || []) : ensureDay(sh.d).entries.map(e => e.ex);
-  let h = '<header class="hd">' + backBtn('closePick') + '<div class="ht"><b>種目を選ぶ</b><small>' + list.length + '件</small></div><button class="btn pri sm" data-a="closePick">' + (sh.startAfter ? '開始' : '完了') + '</button></header>';
-  h += '<div class="pk"><input type="search" class="srch" placeholder="種目名で検索" value="' + esc(sh.q || '') + '" data-i="pq" aria-label="種目検索">';
-  { const pins = allEx().filter(e => S.fav[e.id]); if (pins.length && !sh.part && !q && !sh.equip) h += '<div class="chips pinr"><span class="pl">' + ico('star') + '</span>' + pins.map(e => '<button class="fc' + (added.includes(e.id) ? ' on' : '') + '" data-a="pickEx" data-id="' + e.id + '">' + esc(e.name) + '</button>').join('') + '</div>'; }
-  h += '<div class="chips">' + [['', 'すべて'], ['fav', '★ピン留め']].concat(PARTS).map(p => '<button class="fc' + ((sh.part || '') === p[0] ? ' on' : '') + '" data-a="pf" data-k="part" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
-  h += '<div class="chips">' + [['', '器具:すべて']].concat(EQ).map(p => '<button class="fc' + ((sh.equip || '') === p[0] ? ' on' : '') + '" data-a="pf" data-k="equip" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div></div>';
-  h += '<div class="scroll"><div class="pad tight">';
+  let h = '';
   if (!list.length) h += '<div class="empty">該当する種目がありません</div>';
   for (const e of list) {
     const on = added.includes(e.id);
     h += '<div class="pi' + (on ? ' on' : '') + (S.fav[e.id] ? ' pin' : '') + '"><button class="pm" data-a="pickEx" data-id="' + e.id + '">' + partDot(e.parts[0], 1) + '<div><b>' + esc(e.name) + (e.custom ? ' <em>自作</em>' : '') + '</b><small>' + e.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[e.equip] + (used[e.id] ? ' ・ ' + used[e.id] + '回実施' : '') + '</small></div><span class="tg">' + (on ? ico('check') : ico('plus')) + '</span></button><button class="ib sm fv' + (S.fav[e.id] ? ' on' : '') + '" data-a="fav" data-id="' + e.id + '" aria-label="ピン留め">' + ico('star') + '</button></div>';
   }
+  return { n: list.length, html: h, added };
+}
+function refreshPick(sh) { /* 検索欄はそのままに一覧だけ差し替える(変換中の文字が消えない) */
+  const r = pickRows(sh), box = document.getElementById('pkrows'); if (box) { box.innerHTML = r.html; const sc = box.closest('.scroll'); if (sc) sc.scrollTop = 0; }
+  const c = document.getElementById('pkcnt'); if (c) c.textContent = r.n + '件';
+  const pr = document.querySelector('.pinr'); if (pr) pr.style.display = sh.q ? 'none' : '';
+}
+function viewPick(sh) {
+  const q = kana(sh.q || ''), rows = pickRows(sh), added = rows.added;
+  let h = '<header class="hd">' + backBtn('closePick') + '<div class="ht"><b>種目を選ぶ</b><small id="pkcnt">' + rows.n + '件</small></div><button class="btn pri sm" data-a="closePick">' + (sh.startAfter ? '開始' : '完了') + '</button></header>';
+  h += '<div class="pk"><input type="search" class="srch" placeholder="種目名で検索" value="' + esc(sh.q || '') + '" data-i="pq" aria-label="種目検索">';
+  { const pins = allEx().filter(e => S.fav[e.id]); if (pins.length && !sh.part && !q && !sh.equip) h += '<div class="chips pinr"><span class="pl">' + ico('star') + '</span>' + pins.map(e => '<button class="fc' + (added.includes(e.id) ? ' on' : '') + '" data-a="pickEx" data-id="' + e.id + '">' + esc(e.name) + '</button>').join('') + '</div>'; }
+  h += '<div class="chips">' + [['', 'すべて'], ['fav', '★ピン留め']].concat(PARTS).map(p => '<button class="fc' + ((sh.part || '') === p[0] ? ' on' : '') + '" data-a="pf" data-k="part" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
+  h += '<div class="chips">' + [['', '器具:すべて']].concat(EQ).map(p => '<button class="fc' + ((sh.equip || '') === p[0] ? ' on' : '') + '" data-a="pf" data-k="equip" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div></div>';
+  h += '<div class="scroll"><div class="pad tight"><div id="pkrows">' + rows.html + '</div>';
   h += '<button class="btn big" data-a="newEx">' + ico('plus') + '種目を自作する</button><div class="sp"></div></div></div>';
   return h;
 }

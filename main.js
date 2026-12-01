@@ -291,7 +291,7 @@ const A = {
     const w = num($('#bw').value), f = num($('#bf').value);
     if (!(w > 0) && !(f > 0)) { toast('体重か体脂肪率を入力してください'); return; }
     const t = ymd(), o = S.body[t] || { w: 0, f: 0 };
-    if (w > 0) o.w = w; if (f > 0) o.f = f; delete o.demo; S.body[t] = o; save(); render(); toast('保存しました');
+    if (w > 0) o.w = w; if (f > 0) o.f = f; S.body[t] = o; save(); render(); toast('保存しました');
   },
   delBody: el => { delete S.body[el.dataset.d]; save(); render(); },
   addFood: el => { const t = ymd(); (S.food[t] = S.food[t] || []).push({ id: Math.random().toString(36).slice(2, 8), t: new Date().getHours() + ':' + pad(new Date().getMinutes()), name: el.dataset.n, g: num(el.dataset.g) }); save(); render(); },
@@ -311,9 +311,7 @@ const A = {
   backup: async () => { await doBackup(); render(); },
   gasPush: () => gasPush(true), gasPull: () => gasPull(), gasCopy: () => gasCopy(),
   fsaPick: () => fsaPick(), fsaClear: () => fsaClear(), fsaLoad: () => fsaLoad(),
-  saveNow: () => { save(); render(); toast('保存しました'); },
-  demoOn: () => { seedDemo(); render(); toast('サンプルを追加しました'); },
-  demoOff: () => { removeDemo(); render(); toast('サンプルを削除しました'); }
+  saveNow: () => { save(); render(); toast('保存しました'); }
 };
 function rmHtml() {
   const kg = num(V.rmkg), r = Math.round(num(V.rmreps)), e = e1rm(kg, r);
@@ -341,8 +339,8 @@ const I = {
     saveSoon(); },
   gasUrl: el => { GAS.url = el.value.trim(); gasCfg(); },
   gasKey: el => { GAS.key = el.value.trim(); gasCfg(); },
-  pq: el => { topSh().q = el.value; _focus = { sel: '[data-i=pq]', pos: el.selectionStart }; render(); },
-  exq: el => { V.exq = el.value; _focus = { sel: '[data-i=exq]', pos: el.selectionStart }; render(); },
+  pq: el => { const sh = topSh(); sh.q = el.value; refreshPick(sh); }, /* 入力欄は作り直さない(変換・フリック入力が途切れないように) */
+  exq: el => { V.exq = el.value; const b = document.getElementById('exrows'); if (b) b.innerHTML = exRows(); },
   goal: el => { const v = num(el.value); if (v > 0) S.goals[el.dataset.id] = v; else delete S.goals[el.dataset.id]; saveSoon(); },
   tw: el => { S.settings.targetWeight = Math.max(0, num(el.value)); const b = document.querySelector('[data-i=tbmi]'); if (b) b.value = bmiOf(S.settings.targetWeight); saveSoon(); },
   hgt: el => { const v = num(el.value); S.settings.height = (v >= 100 && v <= 250) ? v : 0; const b = document.querySelector('[data-i=tbmi]'); if (b) b.value = bmiOf(S.settings.targetWeight); saveSoon(); },

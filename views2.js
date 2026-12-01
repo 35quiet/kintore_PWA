@@ -10,7 +10,7 @@ function viewGraph() {
   if (!V.gex || !ids.includes(V.gex)) V.gex = ids[0] || null;
   const rf = rangeFrom(), tn = ymd(), t0 = Object.keys(S.work).sort()[0] || addD(tn, -29);
   let h = '<header class="hd"><div class="ht l"><b>成長グラフ</b></div></header><div class="scroll"><div class="pad">' + rngSeg();
-  if (!ids.length && !Object.keys(S.body).length) h += '<section class="card"><div class="empty big">記録がたまるとここに成長が表示されます。<br>設定 → デモデータで見た目を試せます。</div></section>';
+  if (!ids.length && !Object.keys(S.body).length) h += '<section class="card"><div class="empty big">記録がたまるとここに成長が表示されます。<br></div></section>';
   h += partWeekCard() + partPbCard();
   if (V.gex) {
     const ex = exById(V.gex), pbs = pbEvents().filter(p => p.ex === V.gex).map(p => p.d);
@@ -158,11 +158,14 @@ function viewExEdit(sh) {
 }
 function viewExMgr() {
   const q = kana(V.exq || '');
-  const list = allEx().filter(e => !q || exHit(e, q));
   let h = sheetHd('種目の管理', '<button class="ib" data-a="newEx" aria-label="種目を自作">' + ico('plus') + '</button>') + '<div class="pk"><input type="search" class="srch" placeholder="種目名で検索" value="' + esc(V.exq || '') + '" data-i="exq" aria-label="種目検索"></div><div class="scroll"><div class="pad tight">';
-  h += '<p class="mut sm">タップで休憩時間・自作種目の編集ができます。</p>';
-  for (const e of list.slice(0, 200)) h += '<button class="pi pm2" data-a="exEdit" data-id="' + e.id + '">' + partDot(e.parts[0], 1) + '<div><b>' + esc(e.name) + (e.custom ? ' <em>自作</em>' : '') + '</b><small>' + e.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[e.equip] + '</small></div><span class="rs2">' + exRest(e) + '秒</span></button>';
+  h += '<p class="mut sm">タップで休憩時間・自作種目の編集ができます。</p><div id="exrows">' + exRows() + '</div>';
   return h + '<div class="sp"></div></div></div>';
+}
+function exRows() {
+  const q = kana(V.exq || ''), list = allEx().filter(e => !q || exHit(e, q)); let h = '';
+  for (const e of list.slice(0, 200)) h += '<button class="pi pm2" data-a="exEdit" data-id="' + e.id + '">' + partDot(e.parts[0], 1) + '<div><b>' + esc(e.name) + (e.custom ? ' <em>自作</em>' : '') + '</b><small>' + e.parts.map(p => PN[p]).join('・') + ' ・ ' + EQN[e.equip] + '</small></div><span class="rs2">' + exRest(e) + '秒</span></button>';
+  return h;
 }
 
 /* ---------- 設定 ---------- */
@@ -177,14 +180,13 @@ function viewSettings() {
   h += '<section class="card"><div class="ct">リマインド</div><p class="mut sm">iPhoneのホーム画面アプリは、サーバーなしでは指定時刻に通知を出せません。代わりにカレンダーへ繰り返し予定(通知つき)を登録します。</p><label class="field">時刻<input type="time" data-i="rtime" value="' + st.remindTime + '"></label><div class="chips wrap">' + [1, 2, 3, 4, 5, 6, 0].map(i => '<button class="fc' + (st.remindDays.includes(i) ? ' on' : '') + '" data-a="rDay" data-v="' + i + '">' + WD[i] + '</button>').join('') + '</div><button class="btn" data-a="ics">' + ico('cal') + 'カレンダーに登録(.ics)</button></section>';
   h += '<section class="card"><div class="ct">保存・共有</div>' + (FSA.ok && FSA.h ? '<div class="kv"><span>保存先</span><b>フォルダ「' + esc(FSA.h.name) + '」' + (FSA.perm === 'granted' ? '' : '(要許可)') + '</b></div>' : '<div class="kv"><span>保存先</span><b>この端末のアプリ内(ブラウザ保存)</b></div>') + '<div class="kv"><span>最終保存</span><b id="lastSaved">' + (st.lastSaved ? new Date(st.lastSaved).toLocaleString('ja-JP') : '-') + '</b></div><div class="kv"><span>最終バックアップ</span><b>' + (st.lastBackup ? new Date(st.lastBackup).toLocaleString('ja-JP') : '未実施') + '</b></div><div class="kv"><span>端末名</span><input type="text" class="inl" maxlength="20" data-i="device" value="' + esc(st.device) + '" aria-label="端末名"></div>' +
     '<div class="btns col"><button class="btn pri" data-a="backup">' + ico('copy') + 'バックアップを書き出す</button><label class="btn file">設定を読み込む<input type="file" data-c="import" hidden></label><button class="btn" data-a="saveNow">今すぐ保存</button></div>' + (FSA.ok ? '<div class="ct" style="margin-top:14px">PCの保存先フォルダ</div><p class="mut sm">Googleドライブのフォルダなども指定できます。指定すると、バックアップはこのフォルダに「' + fileName() + '」として上書き保存されます。</p><div class="btns col"><button class="btn" data-a="fsaPick">場所を変更</button>' + (FSA.h ? '<button class="btn" data-a="fsaLoad">保存先から読み込む</button><button class="btn" data-a="fsaClear">既定に戻す</button></div><label class="sw"><span><b>変更のたびに自動で上書き保存</b><small>許可済みの間、数秒ごとにまとめて保存します</small></span><input type="checkbox" data-c="fsaAuto"' + (FSA.auto ? ' checked' : '') + '></label>' : '</div>') : '<p class="mut sm">iPhoneで読み込む時は「設定を読み込む」から「ファイル」アプリ→Googleドライブを選べます(ファイルアプリの「…」→「編集」でGoogle Driveをオンにしてください)。書き出し時も、共有画面の「ファイルに保存」からGoogleドライブを選べます。</p>') + '<div class="ct" style="margin-top:14px">Googleドライブへ自動保存</div><p class="mut sm">最初に1回だけ設定すると、iPhoneでもPCでも、場所を選ばずにGoogleドライブへ保存できます。設定の手順は下の「設定手順」を開いてください。</p><div class="fl2"><input type="url" class="gin" placeholder=" " data-i="gasUrl" data-c="gasChk" value="' + esc(GAS.url) + '" autocapitalize="off" autocorrect="off" spellcheck="false"><label>WebアプリのURL</label></div><div class="fl2"><input type="text" class="gin" placeholder=" " data-i="gasKey" value="' + esc(GAS.key) + '" autocapitalize="off" autocorrect="off" spellcheck="false"><label>合言葉</label></div><label class="sw"><span><b>変更のたびに自動で保存</b><small>記録を変えた数秒後と、アプリを閉じる時に保存します</small></span><input type="checkbox" data-c="gasAuto"' + (GAS.auto ? ' checked' : '') + '></label><div class="kv"><span>最終保存</span>' + (GAS.busy ? '<b class="skl"></b>' : '<b>' + (GAS.last ? new Date(GAS.last).toLocaleString('ja-JP') : '-') + '</b>') + '</div>' + (GAS.err ? '<p class="mut sm" style="color:var(--bad)">' + esc(GAS.err) + '</p>' : '') + '<div class="btns col"><button class="btn pri" data-a="gasPush">Googleドライブへ今すぐ保存</button><button class="btn" data-a="gasPull">Googleドライブから読み込む</button><button class="btn" data-a="gasCopy">設定用スクリプトをコピー</button></div><details class="gh"><summary>設定手順</summary><ol class="mut sm"><li>PCで script.google.com を開き、「新しいプロジェクト」を作ります。</li><li>上の「設定用スクリプトをコピー」を押し、中身をすべて消してから貼り付けます。</li><li>1行目付近の合言葉を好きな文字に変えます。保存先フォルダを決める場合は、そのフォルダのIDを FOLDER_ID に入れます(DriveでフォルダのURL末尾の文字列)。</li><li>右上の「デプロイ」→「新しいデプロイ」→種類「ウェブアプリ」。実行ユーザーは「自分」、アクセスできるユーザーは「全員」にしてデプロイします。初回は「アクセスを承認」を押します。</li><li>表示されたウェブアプリのURLを上の欄に貼り、合言葉も同じものを入れます。</li><li>「Googleドライブへ今すぐ保存」で接続を確認します。</li></ol></details><small class="mut">ブラウザの保存領域はiOSの仕様で消える場合があります。定期的にバックアップを書き出し、iCloud Driveなどに保存してください。書き出したファイルは別の端末でも読み込めます。</small></section>';
-  h += '<section class="card"><div class="ct">デモデータ</div><p class="mut sm">見た目を試すためのサンプルです。いつでもまとめて消せます(自分の記録は消えません)。</p><div class="btns"><button class="btn" data-a="demoOn">サンプルを追加</button></div>' + swpHtml('demoOff', 'スワイプしてサンプルを削除') + '</section>';
   h += '<section class="card"><div class="ct">このアプリについて</div><p class="mut sm">筋トレ管理 Ver.' + VER + '<br>ウィジェット・Apple Watch・ロック画面表示・指定時刻の通知は、ホーム画面アプリ(PWA)では実現できません。</p></section>';
-  return h + '<div class="sp"></div></div></div>';
+  return h;
 }
 
 /* ---------- バックアップ ---------- */
 function exportObj() {
-  const s = S.settings, common = JSON.parse(JSON.stringify({ created: S.created, settings: Object.assign({}, s), custom: S.custom, exOv: S.exOv, fav: S.fav, work: S.work, rest: S.rest, body: S.body, food: S.food, foodPreset: S.foodPreset, goals: S.goals, routine: S.routine, demo: S.demo }));
+  const s = S.settings, common = JSON.parse(JSON.stringify({ created: S.created, settings: Object.assign({}, s), custom: S.custom, exOv: S.exOv, fav: S.fav, work: S.work, rest: S.rest, body: S.body, food: S.food, foodPreset: S.foodPreset, goals: S.goals, routine: S.routine }));
   const pcv = { theme: s.theme, hideInstall: s.hideInstall };
   for (const k of ['theme', 'hideInstall', 'device', 'lastSaved', 'lastBackup']) delete common.settings[k];
   const pc = Object.assign({}, S.pcOther); pc[s.device || 'iPhone'] = pcv;
