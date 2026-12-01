@@ -45,10 +45,6 @@ function toast(msg, kind) { /* トースト通知: 短く知らせて自動で�
 
 /* ---------- 共通部品 ---------- */
 function partDot(p, big) { return '<i class="pd' + (big ? ' big' : '') + '" style="background:' + pcol(p) + '"></i>'; }
-function partChip(p) { return '<span class="chip" style="--c:' + pcol(p) + '">' + PN[p] + '</span>'; }
-function hdr(title, sub, left, right) {
-  return '<header class="hd">' + (left || '<span class="hs"></span>') + '<div class="ht"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' + (right || '<span class="hs"></span>') + '</header>';
-}
 const backBtn = (a) => '<button class="ib" data-a="' + (a || 'close') + '" aria-label="戻る">' + ico('left') + '</button>';
 
 /* ---------- ホーム ---------- */
@@ -168,7 +164,7 @@ function viewHome() {
   if (!isStandalone() && !S.settings.hideInstall) h += '<section class="card inst"><b>ホーム画面に追加しましょう</b><p class="mut">Safariの共有ボタン →「ホーム画面に追加」で、アプリのように全画面で使えます。</p><button class="btn" data-a="hideInstall">閉じる</button></section>';
   return h + '<div class="sp"></div></div></div>';
 }
-const INFO = [['2026/12/01', 'デモデータ機能を削除、検索欄のフリック入力を修正、カレンダーの選択表示を色だけの変化にしました(Ver.2.2.2)'], ['2026/11/30', 'ホーム上段の目標を一度に表示、他のタブも長押しで並べ替え、カレンダーのズレを修正しました(Ver.2.2.1)'], ['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
+const INFO = [['2026/12/01', 'ソースコードの不要な部分を整理しました(Ver.2.2.3)'], ['2026/12/01', 'デモデータ機能を削除、検索欄のフリック入力を修正、カレンダーの選択表示を色だけの変化にしました(Ver.2.2.2)'], ['2026/11/30', 'ホーム上段の目標を一度に表示、他のタブも長押しで並べ替え、カレンダーのズレを修正しました(Ver.2.2.1)'], ['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
 function viewHist() {
   const seg = '<div class="seg">' + [['cal', '履歴'], ['graph', '分析']].map(p => '<button class="' + ((V.hist || 'cal') === p[0] ? 'on' : '') + '" data-a="histMode" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
   const h = (V.hist || 'cal') === 'graph' ? viewGraph() : viewCal();
@@ -176,11 +172,6 @@ function viewHist() {
 }
 function isStandalone() { return window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
 function lastWorkDay(before) { return Object.keys(S.work).filter(d => d < before && wDone(S.work[d])).sort().pop() || null; }
-function weekBars() {
-  const t = ymd(), mon = addD(t, -((dow(t) + 6) % 7)), out = [];
-  for (let i = 0; i < 7; i++) { const d = addD(mon, i); out.push({ label: WD[dow(d)], v: dayStats(d).vol, color: d === t ? 'var(--acc)' : 'var(--acc2)', dim: d > t }); }
-  return out;
-}
 function bigRings() {
   const ids = ['bench', 'squat', 'deadlift'];
   let h = '<section class="card"><div class="ct">' + ico('target') + '1RM 目標の達成度<button class="lnk" data-a="sheet" data-t="goals">設定</button></div><div class="rings">';

@@ -33,7 +33,7 @@ function defState() {
       theme: 'auto', countRest: true, restAfter: 4, prefill: 'last',
       partColors: Object.assign({}, DEF_COLORS),
       proteinGoal: 120, targetWeight: 0, targetFat: 0,
-      remindTime: '19:00', remindDays: [1,3,5], defaultRest: 120, themeColor: 'orange', weekGoal: 3, height: 0, hero: ['streak', 'goal', 'reco'], goalMode: 'w', homeOrder: HOME_IDS.slice(), homeHide: [], volGoal: 0,
+      remindTime: '19:00', remindDays: [1,3,5], defaultRest: 120, themeColor: 'orange', weekGoal: 3, height: 0, hero: ['streak', 'goal', 'reco'], homeOrder: HOME_IDS.slice(), homeHide: [], volGoal: 0,
       device: 'iPhone', lastSaved: 0, lastBackup: 0, hideInstall: false
     },
     custom: [], exOv: {}, fav: {}, work: {}, rest: {}, body: {}, food: {}, foodPreset: [],
@@ -75,7 +75,6 @@ function fixState(x) {
   if (!['last', 'blank'].includes(o.settings.prefill)) o.settings.prefill = 'last';
   if (!['auto','dark','light'].includes(o.settings.theme)) o.settings.theme = 'auto';
   if (!THEMES[o.settings.themeColor]) o.settings.themeColor = 'orange';
-  if (!['w', 'f'].includes(o.settings.goalMode)) o.settings.goalMode = 'w';
   { const hv = Array.isArray(o.settings.hero) ? o.settings.hero.slice(0, 3) : [], d0 = ['streak', 'goal', 'reco'];
     for (let i = 0; i < 3; i++) if (!HERO_IDS.includes(hv[i]) || hv.indexOf(hv[i]) !== i) hv[i] = null;
     for (let i = 0; i < 3; i++) if (!hv[i]) hv[i] = d0.concat(HERO_IDS).find(k => !hv.includes(k));
