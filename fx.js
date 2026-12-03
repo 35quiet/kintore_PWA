@@ -15,7 +15,6 @@ function fxPlane() { /* 送信(バックアップ保存): 紙飛行機が飛ん�
   const p = document.createElement('div'); p.className = 'plane'; p.innerHTML = ico('send');
   document.body.appendChild(p); setTimeout(() => p.remove(), 1100);
 }
-function swpHtml(act, label) { return '<div class="swp" data-swp="' + act + '"><i class="swk">' + ico('right') + '</i><span>' + label + '</span></div>'; }
 (function () {
   /* リップル: タップした位置から波紋 */
   document.addEventListener('pointerdown', ev => {
@@ -26,18 +25,9 @@ function swpHtml(act, label) { return '<div class="swp" data-swp="' + act + '"><
     sp.className = 'rpl'; sp.style.cssText = 'width:' + s + 'px;height:' + s + 'px;left:' + (ev.clientX - r.left - s / 2) + 'px;top:' + (ev.clientY - r.top - s / 2) + 'px';
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; el.classList.add('rp'); el.appendChild(sp); setTimeout(() => sp.remove(), 600);
   }, { passive: true });
-  /* スワイプ確定: 取り消せない操作は右へなぞって確定 */
-  let sw = null;
-  document.addEventListener('pointerdown', ev => {
-    const k = ev.target.closest('.swk'); if (!k) return;
-    const box = k.parentNode; sw = { k, box, x0: ev.clientX, max: box.clientWidth - k.offsetWidth - 8 }; k.setPointerCapture && k.setPointerCapture(ev.pointerId); box.classList.add('dn');
-  });
-  document.addEventListener('pointermove', ev => { if (!sw) return; const dx = Math.max(0, Math.min(sw.max, ev.clientX - sw.x0)); sw.k.style.transform = 'translateX(' + dx + 'px)'; sw.box.style.setProperty('--p', (dx / sw.max).toFixed(2)); sw.dx = dx; });
-  const endSw = () => { if (!sw) return; const ok = sw.dx >= sw.max * 0.85, n = sw.box.dataset.swp, b = sw.box; sw = null; b.classList.remove('dn'); if (ok) { b.classList.add('ok'); setTimeout(() => { if (A[n]) A[n](); }, 160); } else { const k = b.querySelector('.swk'); k.style.transform = ''; b.style.setProperty('--p', 0); } };
-  document.addEventListener('pointerup', endSw); document.addEventListener('pointercancel', endSw);
   /* 引っ張って更新: 画面の一番上で下へ引っ張る */
   let pr = null; const ind = document.createElement('div'); ind.className = 'ptr'; ind.innerHTML = ico('timer'); document.body.appendChild(ind);
-  document.addEventListener('touchstart', ev => { const sc = ev.target.closest('.scroll'); if (!sc || sc.scrollTop > 0 || ev.target.closest('input,select,.dh,.swp,[data-xdrag],[data-hdrag]') || (typeof topSh === 'function' && topSh())) { pr = null; return; } pr = { y: ev.touches[0].clientY, x: ev.touches[0].clientX, d: 0 }; }, { passive: true });
+  document.addEventListener('touchstart', ev => { const sc = ev.target.closest('.scroll'); if (!sc || sc.scrollTop > 0 || ev.target.closest('input,select,.dh,[data-xdrag],[data-hdrag]') || (typeof topSh === 'function' && topSh())) { pr = null; return; } pr = { y: ev.touches[0].clientY, x: ev.touches[0].clientX, d: 0 }; }, { passive: true });
   document.addEventListener('touchmove', ev => { if (pr && document.querySelector('.hgh')) { pr = null; ind.style.opacity = 0; return; } if (!pr) return; const dy = ev.touches[0].clientY - pr.y, dx = Math.abs(ev.touches[0].clientX - pr.x); if (dy < 0 || dx > dy) { pr.d = 0; ind.style.opacity = 0; return; } pr.d = Math.min(90, dy * 0.5); ind.style.opacity = Math.min(1, pr.d / 40); ind.style.transform = 'translate(-50%,' + (pr.d - 30) + 'px) rotate(' + (pr.d * 4) + 'deg)'; }, { passive: true });
   document.addEventListener('touchend', () => { if (!pr) return; const go = pr.d >= 45; pr = null; ind.style.opacity = 0; ind.style.transform = 'translate(-50%,-30px)'; if (go) { if (typeof render === 'function') render(); toast('更新しました'); } }, { passive: true });
   /* 長押し(0.55秒)で複製: data-lp に操作名 */
@@ -79,7 +69,7 @@ fxDrag('[data-xdrag]', '.card.en', els => dragEntries(els));
     if (nxt) { if (it.nextElementSibling !== nxt) list.insertBefore(it, nxt); } else if (items.length) { const last = items[items.length - 1]; if (last.nextElementSibling !== it) last.after(it); }
   };
   document.addEventListener('pointerdown', ev => {
-    if ((ev.pointerType === 'mouse' && ev.button !== 0) || ev.target.closest('.hx,input,select,textarea,.swp,.swk') || topSh()) return;
+    if ((ev.pointerType === 'mouse' && ev.button !== 0) || ev.target.closest('.hx,input,select,textarea') || topSh()) return;
     const cls = V.tab === 'home' ? 'hw' : 'sx', it = ev.target.closest('.' + cls); if (!it) return;
     st = { it, cls, x: ev.clientX, y: ev.clientY, ly: ev.clientY, on: false }; st.t = setTimeout(() => { if (st) start(); }, 480);
   });
