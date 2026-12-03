@@ -163,7 +163,7 @@ function decorateSections() {
   const idx = n => { const i = saved.indexOf(secName(n)); return i < 0 ? 1e3 + mv.indexOf(n) : i; };
   const sorted = mv.slice().sort((a, b) => idx(a) - idx(b)), marks = mv.map(n => { const m = document.createComment(''); n.before(m); return m; });
   sorted.forEach((n, i) => { marks[i].replaceWith(n); n.classList.add('sx'); n.dataset.sk = secName(n); });
-  if (V.tab === 'set') { const fo = S.settings.secFold || {}; mv.forEach(n => { const c = n.querySelector('.ct'); c.classList.add('fh'); n.classList.add('fdb'); n.classList.toggle('fld', !!fo[n.dataset.sk]); c.dataset.a = 'fold'; c.setAttribute('role', 'button'); c.setAttribute('aria-expanded', fo[n.dataset.sk] ? 'false' : 'true'); }); }
+  if (V.tab === 'set') { const fo = S.settings.secFold || {}; mv.forEach(n => { const c = n.querySelector('.ct'); c.classList.add('fh'); n.classList.add('fdb'); n.classList.toggle('fld', !!fo[n.dataset.sk]); c.dataset.a = 'fold'; c.setAttribute('role', 'button'); applySetq(); c.setAttribute('aria-expanded', fo[n.dataset.sk] ? 'false' : 'true'); }); }
 }
 function dragSections(els) {
   const names = els.map(e => e.dataset.sk), o = S.settings.secOrder || (S.settings.secOrder = {});
@@ -174,6 +174,19 @@ function dragSections(els) {
 function moveMonth(dir) { /* 月の切り替え(ボタンも左右スワイプも共通): 進む時は右から、戻る時は左からスライド */
   const [y, m] = V.cm.split('-').map(Number); V.cm = ymd(new Date(y, m - 1 + dir, 1)).slice(0, 7);
   V.mslide = dir > 0 ? 'l' : 'r'; render(); setTimeout(() => { V.mslide = null; }, 400);
+}
+function animFold(n, fold) { /* 高さをなめらかに変えて畳む/開く。開いた後に画面外なら見える位置へ寄せる */
+  if (FX.reduce) { n.classList.toggle('fld', fold); return; }
+  const h0 = n.offsetHeight; n.classList.toggle('fld', fold); const h1 = n.offsetHeight;
+  n.style.height = h0 + 'px'; n.style.overflow = 'hidden'; void n.offsetHeight; n.style.transition = 'height .26s cubic-bezier(.2,.8,.2,1)'; n.style.height = h1 + 'px';
+  setTimeout(() => { n.style.height = n.style.overflow = n.style.transition = ''; if (!fold) n.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 280);
+}
+function applySetq() {
+  const q = (V.sq || '').trim().toLowerCase(), fo = S.settings.secFold || {};
+  document.querySelectorAll('.main .sx.fdb').forEach(n => {
+    const hit = !q || n.textContent.toLowerCase().includes(q) || [].some.call(n.querySelectorAll('option'), o => o.textContent.toLowerCase().includes(q));
+    n.style.display = hit ? '' : 'none'; n.classList.toggle('fld', q ? false : !!fo[n.dataset.sk]);
+  });
 }
 function countUp(root) {
   if (FX.reduce) return;
@@ -229,7 +242,8 @@ function icsDownload() {
 }
 
 const A = {
-  fold: el => { const n = el.closest('.sx'); if (!n) return; const fo = S.settings.secFold || (S.settings.secFold = {}), k = n.dataset.sk; if (fo[k]) delete fo[k]; else fo[k] = 1; n.classList.toggle('fld', !!fo[k]); el.setAttribute('aria-expanded', fo[k] ? 'false' : 'true'); save(); },
+  fold: el => { const n = el.closest('.sx'); if (!n) return; const fo = S.settings.secFold || (S.settings.secFold = {}), k = n.dataset.sk; if (fo[k]) delete fo[k]; else fo[k] = 1; el.setAttribute('aria-expanded', fo[k] ? 'false' : 'true'); save(); animFold(n, !!fo[k]); },
+  secReset: () => { if (S.settings.secOrder) delete S.settings.secOrder.set; save(); render(); toast('セクションの並びを元に戻しました'); },
   foldAll: () => { const ns = [].slice.call(document.querySelectorAll('.main .sx.fdb')), all = ns.every(n => n.classList.contains('fld')), fo = S.settings.secFold = {}; if (!all) ns.forEach(n => { fo[n.dataset.sk] = 1; }); save(); render(); },
   tab: el => { V._en = 1; V.tab = el.dataset.t; V._ms = 0; V._skip = 1; render(); xfade(); },
   close: () => pop(),
@@ -351,6 +365,7 @@ function viewRm() {
   return sheetHd('RM計算') + '<div class="scroll"><div class="pad"><section class="card"><div class="frm"><label>重量(kg)<input type="number" inputmode="decimal" step="0.5" min="0" data-i="rmkg" value="' + (V.rmkg || '') + '"></label><label>回数<input type="number" inputmode="numeric" step="1" min="1" data-i="rmreps" value="' + (V.rmreps || '') + '"></label></div></section><section class="card" id="rmres">' + rmHtml() + '</section></div></div>';
 }
 const I = {
+  setq: el => { V.sq = el.value; applySetq(); },
   rmkg: el => { V.rmkg = el.value; const r = $('#rmres'); if (r) r.innerHTML = rmHtml(); },
   rmreps: el => { V.rmreps = el.value; const r = $('#rmres'); if (r) r.innerHTML = rmHtml(); },
   kg: el => { const s = curWork().entries[dnum(el)].sets[dsi(el)]; s.kg = Math.max(0, num(el.value)); saveSoon(); },
@@ -385,6 +400,7 @@ const C = {
   rpe: el => { const s = curWork().entries[dnum(el)].sets[dsi(el)]; s.rpe = el.value ? parseFloat(el.value) : null; save(); },
   gex: el => { V.gex = el.value; render(); },
   countRest: el => { S.settings.countRest = el.checked; save(); render(); },
+  autoRest: el => { S.settings.autoRest = parseInt(el.value, 10); save(); render(); },
   restAfter: el => { S.settings.restAfter = parseInt(el.value, 10); save(); },
   goalAdd: el => { if (el.value) { S.goals[el.value] = Math.max(S.goals[el.value] || 0, 100); save(); render(); } },
   durc: () => render(),

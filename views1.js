@@ -118,7 +118,7 @@ function viewHome() {
         : (aw && aw.dur ? '<div class="swt">' + fmtMin(aw.dur / 60000) + '</div><small class="mut">今日の所要時間(記録画面で修正できます)</small>' : '<p class="mut sm" style="text-align:center;margin:10px 0 2px">今日の種目を追加すると、その瞬間から自動で計り始めます</p>')) + '</section>'; }
   { const sw = S.sw, run = !!(sw && sw.run), has = swMs() > 0;
     B.sw = '<section class="card swc2' + (run ? ' run' : '') + '"><div class="swh"><b>' + ico('timer') + '時間計測</b><span class="swb">' + (run ? '計測中' : (has ? '停止中' : '未計測')) + '</span></div><div class="swt" id="swEl">' + fmtDur(swMs()) + '</div><div class="swbt"><button class="btn big' + (run ? ' dng' : ' pri') + '" data-a="swToggle">' + ico(run ? 'stop' : 'play') + (run ? 'ストップ' : (has ? '再開' : 'スタート')) + '</button>' + (has ? '<button class="btn big out" data-a="swReset">リセット</button>' : '') + '</div>' + (S.work[t] && S.work[t].dur ? '<small class="mut">今日の記録: 所要 ' + fmtMin(S.work[t].dur / 60000) + ' ・ <button class="lnk" data-a="openDay" data-d="' + t + '">時間を修正</button></small>' : '<small class="mut">ストップすると、今日のトレーニングの所要時間として記録されます</small>') + '</section>'; }
-  B.btn = '<div class="hbtn"><button class="btn pri big" data-a="startToday" data-m="' + (wDone(S.work[t]) || act ? 'empty' : 'auto') + '">' + ico('plus') + '今日のトレーニング追加</button><button class="btn big out" data-a="sheet" data-t="rm">' + ico('dumb') + 'RM計算</button></div>';
+  B.btn = '<div class="hbtn"><button class="btn pri big" data-a="startToday" data-m="' + (wDone(S.work[t]) || act ? 'empty' : 'auto') + '">' + ico('plus') + '今日のトレーニング追加</button></div>';
   if (!act) {
     const r = S.routine[dow(t)], opts = [];
     if (r && !r.rest && (r.exIds || []).length) opts.push('<button class="btn" data-a="startToday" data-m="routine">' + ico('bolt') + 'ルーティン:' + esc(r.name || '今日のメニュー') + '</button>');
@@ -164,7 +164,7 @@ function viewHome() {
   if (!isStandalone() && !S.settings.hideInstall) h += '<section class="card inst"><b>ホーム画面に追加しましょう</b><p class="mut">Safariの共有ボタン →「ホーム画面に追加」で、アプリのように全画面で使えます。</p><button class="btn" data-a="hideInstall">閉じる</button></section>';
   return h + '<div class="sp"></div></div></div>';
 }
-const INFO = [['2026/12/04', '設定の各セクションを見出しタップで畳めるようにしました。長押しで順番も入れ替えられます(Ver.3.1.0)'], ['2026/12/04', '全体のデザインを一新しました。白×濃紺×オレンジ1色の配色、見出しに罫線、グラフ(棒の伸び・線の描画・円の塗り・数字のカウントアップ・末尾の値ラベル)に動きを付け、保存中は画面上部に進行バーを表示します(Ver.3.0.0)'], ['2026/12/03', 'カレンダーの左右スワイプ中は縦スクロールしないようにしました(Ver.2.2.8)'], ['2026/12/03', 'ホームのカレンダーも左右スワイプで月を切り替えできるようにしました(Ver.2.2.7)'], ['2026/12/03', 'その他タブで下のメニューが消える不具合を修正しました(Ver.2.2.6)'], ['2026/12/03', 'リマインドの時刻枠のはみ出しを修正しました(Ver.2.2.5)'], ['2026/12/03', '履歴のカレンダーを左右スワイプで月切り替えできるようにしました(Ver.2.2.4)'], ['2026/12/01', 'ソースコードの不要な部分を整理しました(Ver.2.2.3)'], ['2026/12/01', 'デモデータ機能を削除、検索欄のフリック入力を修正、カレンダーの選択表示を色だけの変化にしました(Ver.2.2.2)'], ['2026/11/30', 'ホーム上段の目標を一度に表示、他のタブも長押しで並べ替え、カレンダーのズレを修正しました(Ver.2.2.1)'], ['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
+const INFO = [['2026/12/04', '設定に検索・並びを戻すボタン・畳む動きを追加。記録のない日を自動で休養日にする設定を追加。ホーム上部をオレンジに戻し、RM計算ボタンを削除しました(Ver.3.2.0)'], ['2026/12/04', '設定の各セクションを見出しタップで畳めるようにしました。長押しで順番も入れ替えられます(Ver.3.1.0)'], ['2026/12/04', '全体のデザインを一新しました。白×濃紺×オレンジ1色の配色、見出しに罫線、グラフ(棒の伸び・線の描画・円の塗り・数字のカウントアップ・末尾の値ラベル)に動きを付け、保存中は画面上部に進行バーを表示します(Ver.3.0.0)'], ['2026/12/03', 'カレンダーの左右スワイプ中は縦スクロールしないようにしました(Ver.2.2.8)'], ['2026/12/03', 'ホームのカレンダーも左右スワイプで月を切り替えできるようにしました(Ver.2.2.7)'], ['2026/12/03', 'その他タブで下のメニューが消える不具合を修正しました(Ver.2.2.6)'], ['2026/12/03', 'リマインドの時刻枠のはみ出しを修正しました(Ver.2.2.5)'], ['2026/12/03', '履歴のカレンダーを左右スワイプで月切り替えできるようにしました(Ver.2.2.4)'], ['2026/12/01', 'ソースコードの不要な部分を整理しました(Ver.2.2.3)'], ['2026/12/01', 'デモデータ機能を削除、検索欄のフリック入力を修正、カレンダーの選択表示を色だけの変化にしました(Ver.2.2.2)'], ['2026/11/30', 'ホーム上段の目標を一度に表示、他のタブも長押しで並べ替え、カレンダーのズレを修正しました(Ver.2.2.1)'], ['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
 function viewHist() {
   const seg = '<div class="seg">' + [['cal', '履歴'], ['graph', '分析']].map(p => '<button class="' + ((V.hist || 'cal') === p[0] ? 'on' : '') + '" data-a="histMode" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
   const h = (V.hist || 'cal') === 'graph' ? viewGraph() : viewCal();
@@ -192,7 +192,7 @@ function viewCal() {
     const d = Y + '-' + pad(M) + '-' + pad(n), s = dayState(d), st = dayStats(d);
     let dots = '';
     if (s === 'w') dots = st.parts.slice(0, 3).map(p => partDot(p)).join('');
-    else if (S.rest[d] || (isRestDay(d) && d < t)) dots = '<em>休</em>';
+    else if (S.rest[d] || (s === 'r' && d < t)) dots = '<em>休</em>';
     h += '<button class="dc' + (d === t ? ' today' : '') + (d === V.sel ? ' dsel' : '') + (s === 'w' ? ' w' : s === 'r' ? ' r' : '') + '" data-a="calSel" data-d="' + d + '"><b>' + n + '</b><div class="dd">' + dots + '</div></button>';
   }
   h += '</div><div class="leg">' + MAIN_PARTS.map(p => '<span>' + partDot(p) + PN[p] + '</span>').join('') + '</div></section>';
@@ -212,7 +212,7 @@ function dayDetail(d) {
     }
     h += '<div class="btns"><button class="btn pri" data-a="openDay" data-d="' + d + '">' + (d === t ? '記録を開く・追加' : '記録を編集') + '</button>' + (d !== t ? '<button class="btn" data-a="copyToToday" data-d="' + d + '">' + ico('copy') + 'この内容で今日開始</button>' : '') + '</div>';
   } else {
-    const rs = S.rest[d] ? '休養日に設定済み' : (isRestDay(d) ? 'ルーティン上の休養日' : '記録はありません');
+    const rs = S.rest[d] ? '休養日に設定済み' : (isRestDay(d) ? 'ルーティン上の休養日' : isAutoRest(d) ? '自動の休養日(直近のトレーニングから' + S.settings.autoRest + '日以内)' : '記録はありません');
     h += '<p class="mut">' + rs + '</p><div class="btns"><button class="btn pri" data-a="openDay" data-d="' + d + '">' + ico('plus') + 'この日の記録を追加</button><button class="btn" data-a="restDay" data-d="' + d + '" data-v="' + (S.rest[d] ? 0 : 1) + '">' + ico('moon') + (S.rest[d] ? '休養日を解除' : '休養日にする') + '</button></div>';
   }
   return h + '</section>';

@@ -30,7 +30,7 @@ function defState() {
   return {
     v: 1, created: ymd(),
     settings: {
-      theme: 'auto', countRest: true, restAfter: 4, prefill: 'last',
+      theme: 'auto', countRest: true, restAfter: 4, autoRest: 2, prefill: 'last',
       partColors: Object.assign({}, DEF_COLORS),
       proteinGoal: 120, targetWeight: 0, targetFat: 0,
       remindTime: '19:00', remindDays: [1,3,5], defaultRest: 120, themeColor: 'orange', weekGoal: 3, height: 0, hero: ['streak', 'goal', 'reco'], homeOrder: HOME_IDS.slice(), homeHide: [], volGoal: 0,
@@ -96,6 +96,7 @@ function fixState(x) {
   o.settings.volGoal = clamp(Math.round(num(o.settings.volGoal, 0)), 0, 1000000);
   o.settings.homeOrder = ho;
   o.settings.homeHide = Array.isArray(o.settings.homeHide) ? o.settings.homeHide.filter((k, i, a) => HOME_IDS.includes(k) && a.indexOf(k) === i) : [];
+  o.settings.autoRest = clamp(Math.round(num(o.settings.autoRest, 2)), 0, 30);
   o.settings.restAfter = clamp(Math.round(num(o.settings.restAfter, 4)), 2, 10);
   o.settings.defaultRest = clamp(Math.round(num(o.settings.defaultRest, 120)), 15, 600);
   if (!/^\d{2}:\d{2}$/.test(o.settings.remindTime)) o.settings.remindTime = '19:00';
@@ -230,9 +231,14 @@ function pbEvents() {
 
 /* ---------- 連続日数・休養日 ---------- */
 function isRestDay(d) { if (S.rest[d]) return true; const r = S.routine[dow(d)]; return !!(r && r.rest); }
+function isAutoRest(d) { /* 記録のない日は、直近のトレーニング日から設定日数以内なら自動で休養日 */
+  const n = S.settings.autoRest; if (!n || d < S.created || d >= ymd() || wDone(S.work[d])) return false;
+  for (let k = 1; k <= n; k++) if (wDone(S.work[addD(d, -k)])) return true;
+  return false;
+}
 function dayState(d) {
   if (wDone(S.work[d])) return 'w';
-  if (S.settings.countRest && d >= S.created && d <= ymd() && isRestDay(d)) return 'r';
+  if (S.settings.countRest && d >= S.created && d <= ymd() && (isRestDay(d) || isAutoRest(d))) return 'r';
   return null;
 }
 function streak() {

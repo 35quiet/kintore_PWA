@@ -263,7 +263,6 @@ input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and
 .hcal.ms-l{animation:msl .26s ease}.hcal.ms-r{animation:msr .26s ease}.hmt.ms-l{animation:msl .26s ease}.hmt.ms-r{animation:msr .26s ease}
 
 /* ===== Ver.3.0.0 リデザイン(白×濃紺×オレンジ) ===== */
-.hero{background:linear-gradient(160deg,var(--navy),var(--navy2))}
 .card{border:0;border-radius:20px;box-shadow:var(--sh)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .card{border:1px solid var(--line)}}
 :root[data-theme=dark] .card{border:1px solid var(--line)}
@@ -313,3 +312,7 @@ input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and
 .fdb.fld>.fh::after{transform:rotate(-45deg)}
 .fdb.fld>*:not(.fh){display:none}
 .fdb.fld>.fh{margin-bottom:0;padding-bottom:0;border-bottom:0}
+.setq .srch{margin:0}
+.fbb{display:flex;gap:4px;flex:none}.fbb .lnk{padding:8px 6px;font-size:13px}
+.fdb{scroll-margin-bottom:16px}
+.hbtn{grid-template-columns:1fr}.hbtn .btn.big{font-size:16px}
