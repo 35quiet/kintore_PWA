@@ -304,3 +304,12 @@ input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and
 .enter .vs.up,.enter .vs.dn{animation:pop .4s .6s both}
 @media (hover:hover){.card{transition:box-shadow .2s,transform .2s}.card:hover{box-shadow:0 14px 32px rgba(27,35,64,.14)}.btn:hover{filter:brightness(1.06)}.tabs button:hover{color:var(--acc)}.dc:hover{filter:brightness(.96)}}
 @media (prefers-reduced-motion:reduce){.enter *{animation:none!important}}
+
+/* 設定: セクションの折りたたみ */
+.foldbar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);padding:0 4px}
+.fh{cursor:pointer;-webkit-user-select:none;user-select:none}
+.fh::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 0 auto;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translateY(-2px);transition:transform .25s}
+.fh .lnk,.fh .seg{margin-left:auto}.fh .lnk+::after,.fh:has(.lnk,.seg)::after{margin-left:8px}
+.fdb.fld>.fh::after{transform:rotate(-45deg)}
+.fdb.fld>*:not(.fh){display:none}
+.fdb.fld>.fh{margin-bottom:0;padding-bottom:0;border-bottom:0}

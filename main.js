@@ -163,6 +163,7 @@ function decorateSections() {
   const idx = n => { const i = saved.indexOf(secName(n)); return i < 0 ? 1e3 + mv.indexOf(n) : i; };
   const sorted = mv.slice().sort((a, b) => idx(a) - idx(b)), marks = mv.map(n => { const m = document.createComment(''); n.before(m); return m; });
   sorted.forEach((n, i) => { marks[i].replaceWith(n); n.classList.add('sx'); n.dataset.sk = secName(n); });
+  if (V.tab === 'set') { const fo = S.settings.secFold || {}; mv.forEach(n => { const c = n.querySelector('.ct'); c.classList.add('fh'); n.classList.add('fdb'); n.classList.toggle('fld', !!fo[n.dataset.sk]); c.dataset.a = 'fold'; c.setAttribute('role', 'button'); c.setAttribute('aria-expanded', fo[n.dataset.sk] ? 'false' : 'true'); }); }
 }
 function dragSections(els) {
   const names = els.map(e => e.dataset.sk), o = S.settings.secOrder || (S.settings.secOrder = {});
@@ -228,6 +229,8 @@ function icsDownload() {
 }
 
 const A = {
+  fold: el => { const n = el.closest('.sx'); if (!n) return; const fo = S.settings.secFold || (S.settings.secFold = {}), k = n.dataset.sk; if (fo[k]) delete fo[k]; else fo[k] = 1; n.classList.toggle('fld', !!fo[k]); el.setAttribute('aria-expanded', fo[k] ? 'false' : 'true'); save(); },
+  foldAll: () => { const ns = [].slice.call(document.querySelectorAll('.main .sx.fdb')), all = ns.every(n => n.classList.contains('fld')), fo = S.settings.secFold = {}; if (!all) ns.forEach(n => { fo[n.dataset.sk] = 1; }); save(); render(); },
   tab: el => { V._en = 1; V.tab = el.dataset.t; V._ms = 0; V._skip = 1; render(); xfade(); },
   close: () => pop(),
   closeWork, finish: finishWork,
