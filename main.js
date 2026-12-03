@@ -169,6 +169,10 @@ function dragSections(els) {
   if (JSON.stringify(prev) === JSON.stringify(names.concat(rest))) return;
   o[secKey()] = names.concat(rest); save(); render();
 }
+function moveMonth(dir) { /* 月の切り替え(ボタンも左右スワイプも共通): 進む時は右から、戻る時は左からスライド */
+  const [y, m] = V.cm.split('-').map(Number); V.cm = ymd(new Date(y, m - 1 + dir, 1)).slice(0, 7);
+  V.mslide = dir > 0 ? 'l' : 'r'; render(); setTimeout(() => { V.mslide = null; }, 400);
+}
 function xfade() { const s = document.querySelector('.main .scroll'); if (s && !FX.reduce) { s.classList.remove('xf'); void s.offsetWidth; s.classList.add('xf'); } }
 function dragHome(els) {
   const vis = els.map(e => e.dataset.id), o = S.settings.homeOrder, hid = S.settings.homeHide; let k = 0;
@@ -224,8 +228,8 @@ const A = {
     else if (id === 'vol') push({ t: 'report' });
   },
   sheet: el => push({ t: el.dataset.t }),
-  calPrev: () => { const [y, m] = V.cm.split('-').map(Number), d = new Date(y, m - 2, 1); V.cm = ymd(d).slice(0, 7); render(); },
-  calNext: () => { const [y, m] = V.cm.split('-').map(Number), d = new Date(y, m, 1); V.cm = ymd(d).slice(0, 7); render(); },
+  calPrev: () => moveMonth(-1),
+  calNext: () => moveMonth(1),
   hcSel: el => { V.sel = el.dataset.d; V.cm = el.dataset.d.slice(0, 7); V.tab = 'hist'; V.hist = 'cal'; V._ms = 0; V._skip = 1; render(); },
   histMode: el => { V.hist = el.dataset.v; V._ms = 0; V._skip = 1; render(); xfade(); },
   selDay: el => { setSel(addD(V.sel, parseInt(el.dataset.v, 10))); },
@@ -391,7 +395,8 @@ function init() {
     if (V.tab !== 'hist' || (V.hist || 'cal') !== 'cal' || topSh() || ev.target.closest('input,select,.dh')) return;
     const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Date.now() - st0 > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-    setSel(addD(V.sel, dx < 0 ? 1 : -1));
+    if (ev.target.closest('.cal')) moveMonth(dx < 0 ? 1 : -1); /* カレンダー上: 月を切り替え */
+    else setSel(addD(V.sel, dx < 0 ? 1 : -1)); /* 下の詳細: 日を切り替え */
   }, { passive: true });
   let dr = null;
   root.addEventListener('pointerdown', ev => { const hd = ev.target.closest('[data-drag]'); if (!hd) return; const li = hd.closest('.oi'); dr = { li, list: li.parentNode }; li.classList.add('drag'); try { hd.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); });

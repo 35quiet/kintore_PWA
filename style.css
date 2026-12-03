@@ -254,3 +254,6 @@ button.hs1{font:inherit;color:#fff;position:relative;width:100%}
 .dc b{line-height:18px;height:18px;display:block}.dc .dd{height:12px;min-height:12px;flex:none}.dc{transition:none}
 
 .dc.today:not(.dsel){outline:none;box-shadow:inset 0 0 0 2px var(--acc)}.dc.dsel{box-shadow:none}.dc.dsel .pd{box-shadow:none}
+
+.grid.ms-l{animation:msl .26s ease}.grid.ms-r{animation:msr .26s ease}
+@keyframes msl{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}@keyframes msr{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
