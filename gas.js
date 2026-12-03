@@ -28,7 +28,8 @@ function doGet(e) {
 function gasLoad() { try { const o = JSON.parse(localStorage.getItem(GAS_LS) || '{}'); GAS.url = typeof o.url === 'string' ? o.url : ''; GAS.key = typeof o.key === 'string' ? o.key : ''; GAS.auto = !!o.auto; GAS.last = Number(o.last) || 0; } catch (e) {} }
 function gasCfg() { try { localStorage.setItem(GAS_LS, JSON.stringify({ url: GAS.url, key: GAS.key, auto: GAS.auto, last: GAS.last })); } catch (e) {} }
 const gasOk = () => /^https:\/\/script\.google\.com\/macros\/s\/[^\s?#]+\/exec$/.test(GAS.url) && GAS.key.length > 0;
-async function gasPush(manual) {
+async function gasPush(manual) { if (manual) busy(1); try { return await gasPush0(manual); } finally { if (manual) busy(0); } }
+async function gasPush0(manual) {
   if (!gasOk()) { if (manual) toast('WebアプリのURLと合言葉を入れてください'); return false; }
   if (GAS.busy) return false;
   GAS.busy = true; GAS.dirty = false; if (manual) { toast('Googleドライブに保存中…', 'load'); render(); }

@@ -29,6 +29,7 @@ function render() {
   const ns = root.querySelector(sh ? '.sheet .scroll' : '.main .scroll');
   if (ns) ns.scrollTop = sh ? (sh._sc || 0) : (V._ms || 0);
   V._rt = sh;
+  root.classList.toggle('enter', !!V._en); if (V._en) countUp(root); V._en = 0;
   if (_focus) { const el = root.querySelector(_focus.sel); if (el) { el.focus(); try { el.setSelectionRange(_focus.pos, _focus.pos); } catch (e) {} } _focus = null; }
   decorateSections(); applyTheme(); wakeSync();
 }
@@ -173,6 +174,19 @@ function moveMonth(dir) { /* 月の切り替え(ボタンも左右スワイプ�
   const [y, m] = V.cm.split('-').map(Number); V.cm = ymd(new Date(y, m - 1 + dir, 1)).slice(0, 7);
   V.mslide = dir > 0 ? 'l' : 'r'; render(); setTimeout(() => { V.mslide = null; }, 400);
 }
+function countUp(root) {
+  if (FX.reduce) return;
+  root.querySelectorAll('.hbig b,.stats b,.big b,.ctr b').forEach(el => {
+    const t = el.textContent.trim(); if (!/^\d+(\.\d+)?$/.test(t)) return;
+    const to = parseFloat(t), dec = (t.split('.')[1] || '').length, t0 = performance.now();
+    (function f(n) { const p = Math.min(1, (n - t0) / 700), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dec); if (p < 1) requestAnimationFrame(f); else el.textContent = t; })(t0);
+  });
+}
+function busy(on) {
+  let b = document.getElementById('pbar');
+  if (on) { if (!b) { b = document.createElement('div'); b.id = 'pbar'; b.innerHTML = '<i></i>'; document.body.appendChild(b); } }
+  else if (b) b.remove();
+}
 function xfade() { const s = document.querySelector('.main .scroll'); if (s && !FX.reduce) { s.classList.remove('xf'); void s.offsetWidth; s.classList.add('xf'); } }
 function dragHome(els) {
   const vis = els.map(e => e.dataset.id), o = S.settings.homeOrder, hid = S.settings.homeHide; let k = 0;
@@ -214,7 +228,7 @@ function icsDownload() {
 }
 
 const A = {
-  tab: el => { V.tab = el.dataset.t; V._ms = 0; V._skip = 1; render(); xfade(); },
+  tab: el => { V._en = 1; V.tab = el.dataset.t; V._ms = 0; V._skip = 1; render(); xfade(); },
   close: () => pop(),
   closeWork, finish: finishWork,
   closePick: () => { const sh = topSh(); if (sh && sh.startAfter && ensureDay(sh.d).entries.length) { const d = sh.d; startSession(d); save(); V.stack.pop(); push({ t: 'work', d }); } else { if (sh && sh.startAfter) cleanupEmptyDay(sh.d); pop(); } },
@@ -231,7 +245,7 @@ const A = {
   calPrev: () => moveMonth(-1),
   calNext: () => moveMonth(1),
   hcSel: el => { V.sel = el.dataset.d; V.cm = el.dataset.d.slice(0, 7); V.tab = 'hist'; V.hist = 'cal'; V._ms = 0; V._skip = 1; render(); },
-  histMode: el => { V.hist = el.dataset.v; V._ms = 0; V._skip = 1; render(); xfade(); },
+  histMode: el => { V._en = 1; V.hist = el.dataset.v; V._ms = 0; V._skip = 1; render(); xfade(); },
   selDay: el => { setSel(addD(V.sel, parseInt(el.dataset.v, 10))); },
   rng: el => { V.rng = el.dataset.v; render(); },
   themeColor: el => { S.settings.themeColor = el.dataset.v; save(); render(); },

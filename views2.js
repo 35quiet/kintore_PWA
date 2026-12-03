@@ -206,7 +206,8 @@ function importObj(o) {
   S = n; _exCache = null; save();
 }
 function fileName() { return '筋トレ管理設定.json'; }
-async function doBackup() {
+async function doBackup() { busy(1); try { return await doBackup0(); } finally { busy(0); } }
+async function doBackup0() {
   if (await fsaBackup()) return;
   if (gasOk() && await gasPush(true)) return;
   const txt = JSON.stringify(exportObj(), null, 1), name = fileName();
