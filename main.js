@@ -390,10 +390,17 @@ function init() {
   root.addEventListener('change', ev => { const rp = ev.target.closest('[data-i="reps"]'); if (rp) repsDone(dnum(rp), dsi(rp)); const el = ev.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el); });
   root.addEventListener('focusin', ev => { const el = ev.target.closest('[data-i=kg],[data-i=reps],[data-c=rpe],[data-i=dur]'); if (el && curD()) pushUndo(curD()); });
   let sx = 0, sy = 0, st0 = 0;
-  root.addEventListener('touchstart', ev => { const t = ev.touches[0]; sx = t.clientX; sy = t.clientY; st0 = Date.now(); }, { passive: true });
+  let lock = null; /* 左右スワイプが始まったら、その操作の間は縦スクロールを止める */
+  const swipeKind = el => { if (topSh() || el.closest('input,select,.dh')) return null; if (V.tab === 'home') return el.closest('.hl') ? 'home' : null; return V.tab === 'hist' && (V.hist || 'cal') === 'cal' ? 'hist' : null; };
+  root.addEventListener('touchstart', ev => { const t = ev.touches[0]; sx = t.clientX; sy = t.clientY; st0 = Date.now(); lock = null; }, { passive: true });
+  root.addEventListener('touchmove', ev => {
+    if (!swipeKind(ev.target)) return; const t = ev.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (!lock && Math.hypot(dx, dy) > 8) lock = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    if (lock === 'h' && ev.cancelable) ev.preventDefault();
+  }, { passive: false });
   root.addEventListener('touchend', ev => {
-    const onHome = V.tab === 'home' && ev.target.closest('.hl'); /* ホーム上部のカレンダー */
-    if (!onHome && (V.tab !== 'hist' || (V.hist || 'cal') !== 'cal') || topSh() || ev.target.closest('input,select,.dh')) return;
+    const kind = swipeKind(ev.target), onHome = kind === 'home'; /* ホーム上部のカレンダー */
+    if (!kind) return;
     const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Date.now() - st0 > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
     if (onHome) { moveMonth(dx < 0 ? 1 : -1); return; }
