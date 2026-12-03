@@ -392,9 +392,11 @@ function init() {
   let sx = 0, sy = 0, st0 = 0;
   root.addEventListener('touchstart', ev => { const t = ev.touches[0]; sx = t.clientX; sy = t.clientY; st0 = Date.now(); }, { passive: true });
   root.addEventListener('touchend', ev => {
-    if (V.tab !== 'hist' || (V.hist || 'cal') !== 'cal' || topSh() || ev.target.closest('input,select,.dh')) return;
+    const onHome = V.tab === 'home' && ev.target.closest('.hl'); /* ホーム上部のカレンダー */
+    if (!onHome && (V.tab !== 'hist' || (V.hist || 'cal') !== 'cal') || topSh() || ev.target.closest('input,select,.dh')) return;
     const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Date.now() - st0 > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    if (onHome) { moveMonth(dx < 0 ? 1 : -1); return; }
     if (ev.target.closest('.cal')) moveMonth(dx < 0 ? 1 : -1); /* カレンダー上: 月を切り替え */
     else setSel(addD(V.sel, dx < 0 ? 1 : -1)); /* 下の詳細: 日を切り替え */
   }, { passive: true });

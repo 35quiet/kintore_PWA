@@ -107,8 +107,8 @@ function viewHome() {
   for (let i = 0; i < 6; i++) { const a = addD(mon, -7 * i); wk.push({ l: i ? i + '週前' : '今週', v: rangeStats(a, addD(a, 6)).vol }); }
   const wmax = Math.max.apply(null, wk.map(x => x.v).concat([1]));
   let h = '<div class="scroll"><div class="hero"><div class="htop"><button class="hg" data-a="tab" data-t="set" aria-label="設定">' + ico('gear') + '</button><b>筋トレ管理</b><span class="hv">Ver.' + VER + '</span></div><div class="hline"></div><div class="hgrid"><div class="hl">' +
-    '<div class="hm"><button class="hn" data-a="calPrev" aria-label="前の月">' + ico('left') + '</button><div class="hmt">' + MN[M - 1] + ' ' + Y + '</div><button class="hn" data-a="calNext" aria-label="次の月">' + ico('right') + '</button></div>' +
-    '<div class="hwd">' + ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map(x => '<span>' + x + '</span>').join('') + '</div><div class="hcal">' + heroCal() + '</div>' +
+    '<div class="hm"><button class="hn" data-a="calPrev" aria-label="前の月">' + ico('left') + '</button><div class="hmt' + (V.mslide ? ' ms-' + V.mslide : '') + '">' + MN[M - 1] + ' ' + Y + '</div><button class="hn" data-a="calNext" aria-label="次の月">' + ico('right') + '</button></div>' +
+    '<div class="hwd">' + ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map(x => '<span>' + x + '</span>').join('') + '</div><div class="hcal' + (V.mslide ? ' ms-' + V.mslide : '') + '">' + heroCal() + '</div>' +
     '<div class="harc"><div class="hat">MONTHLY<br>ARCHIVE</div><div class="had"><b>' + monthDays + '</b> days</div><div class="hall"><small>TOTAL</small><span>' + allDays + ' days</span></div></div></div>' +
     '<div class="hr">' + S.settings.hero.map(id => heroCard(id, { st, sg, rec })).join('') + '</div></div></div><div class="pad">';
   const B = {};
@@ -164,7 +164,7 @@ function viewHome() {
   if (!isStandalone() && !S.settings.hideInstall) h += '<section class="card inst"><b>ホーム画面に追加しましょう</b><p class="mut">Safariの共有ボタン →「ホーム画面に追加」で、アプリのように全画面で使えます。</p><button class="btn" data-a="hideInstall">閉じる</button></section>';
   return h + '<div class="sp"></div></div></div>';
 }
-const INFO = [['2026/12/03', 'その他タブで下のメニューが消える不具合を修正しました(Ver.2.2.6)'], ['2026/12/03', 'リマインドの時刻枠のはみ出しを修正しました(Ver.2.2.5)'], ['2026/12/03', '履歴のカレンダーを左右スワイプで月切り替えできるようにしました(Ver.2.2.4)'], ['2026/12/01', 'ソースコードの不要な部分を整理しました(Ver.2.2.3)'], ['2026/12/01', 'デモデータ機能を削除、検索欄のフリック入力を修正、カレンダーの選択表示を色だけの変化にしました(Ver.2.2.2)'], ['2026/11/30', 'ホーム上段の目標を一度に表示、他のタブも長押しで並べ替え、カレンダーのズレを修正しました(Ver.2.2.1)'], ['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
+const INFO = [['2026/12/03', 'ホームのカレンダーも左右スワイプで月を切り替えできるようにしました(Ver.2.2.7)'], ['2026/12/03', 'その他タブで下のメニューが消える不具合を修正しました(Ver.2.2.6)'], ['2026/12/03', 'リマインドの時刻枠のはみ出しを修正しました(Ver.2.2.5)'], ['2026/12/03', '履歴のカレンダーを左右スワイプで月切り替えできるようにしました(Ver.2.2.4)'], ['2026/12/01', 'ソースコードの不要な部分を整理しました(Ver.2.2.3)'], ['2026/12/01', 'デモデータ機能を削除、検索欄のフリック入力を修正、カレンダーの選択表示を色だけの変化にしました(Ver.2.2.2)'], ['2026/11/30', 'ホーム上段の目標を一度に表示、他のタブも長押しで並べ替え、カレンダーのズレを修正しました(Ver.2.2.1)'], ['2026/11/30', '週間ボリューム・疲労目安・目標バー・ピン留め・ホームの長押し並べ替えを追加しました(Ver.2.2.0)'], ['2026/11/18', 'ホーム上部を「連続日数・目標までの日数・おすすめ部位」に変更しました(Ver.1.3.0)'], ['2026/11/18', 'ホームの並び替え・配色・週目標などを追加しました(Ver.1.2.0)'], ['2026/11/18', 'ホーム画面を新しいレイアウトにしました(Ver.1.1.0)'], ['2026/11/03', '筋トレ管理 Ver.1.0.0 を公開しました']];
 function viewHist() {
   const seg = '<div class="seg">' + [['cal', '履歴'], ['graph', '分析']].map(p => '<button class="' + ((V.hist || 'cal') === p[0] ? 'on' : '') + '" data-a="histMode" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
   const h = (V.hist || 'cal') === 'graph' ? viewGraph() : viewCal();

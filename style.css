@@ -260,3 +260,4 @@ button.hs1{font:inherit;color:#fff;position:relative;width:100%}
 /* ---- v2.2.5: iPhoneの時刻・日付入力が枠からはみ出す問題 ---- */
 input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;text-align:center;line-height:44px;margin:0}
 input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:center;min-width:0;margin:0 auto}
+.hcal.ms-l{animation:msl .26s ease}.hcal.ms-r{animation:msr .26s ease}.hmt.ms-l{animation:msl .26s ease}.hmt.ms-r{animation:msr .26s ease}
