@@ -1,6 +1,6 @@
 'use strict';
 /* 筋トレ管理 PWA - 固定データ(種目・色・定数) */
-const VER = '3.2.3';
+const VER = '3.2.4';
 
 const PARTS = [['chest','胸'],['back','背中'],['sho','肩'],['arm','腕'],['leg','脚'],['abs','腹'],['full','全身']];
 const PN = Object.fromEntries(PARTS);
@@ -75,6 +75,7 @@ const BUILTIN = [];
   }
   /* 追加種目: IDがずれて記録が壊れないよう、必ず末尾に固定IDで足す */
   BUILTIN.push({id: 'add_bicepscurl', name: 'バイセップスカール', parts: ['arm'], equip: 'db', type: 'wr', rest: REST_EQ.db, custom: false});
+  BUILTIN.push({id: 'add_reversecurl', name: 'リバースカール', parts: ['arm'], equip: 'bar', type: 'wr', rest: REST_EQ.bar, custom: false});
 })();
 
 /* たんぱく質の目安量(g)。あくまで目安 */
