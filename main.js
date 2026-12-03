@@ -25,7 +25,7 @@ function render() {
   const sh = topSh();
   let main = '';
   if (V.tab === 'home') main = viewHome(); else if (V.tab === 'hist') main = viewHist(); else if (V.tab === 'body') main = viewBody(true); else main = viewSettings();
-  root.innerHTML = '<div class="main">' + main + tabbar() + '</div>' + (sh ? '<div class="sheet" role="dialog" aria-modal="true">' + SHEETS[sh.t](sh) + '</div>' : '');
+  root.innerHTML = '<div class="main">' + main + tabbar() + '</div>' + (sh ? '<div class="sheet' + (sh !== V._rt ? ' in' : '') + '" role="dialog" aria-modal="true">' + SHEETS[sh.t](sh) + '</div>' : '');
   const ns = root.querySelector(sh ? '.sheet .scroll' : '.main .scroll');
   if (ns) ns.scrollTop = sh ? (sh._sc || 0) : (V._ms || 0);
   V._rt = sh;
@@ -307,7 +307,7 @@ const A = {
     S.custom = S.custom.filter(e => e.id !== id); delete S.fav[id]; delete S.goals[id]; _exCache = null; save(); pop();
   },
   exReset: () => { delete S.exOv[topSh().id]; save(); pop(); },
-  addSet: el => { pushUndo(curD()); const e = curWork().entries[dnum(el)], l = e.sets[e.sets.length - 1]; e.sets.push(S.settings.prefill === 'blank' ? { kg: 0, reps: 0, rpe: null } : { kg: l ? l.kg : 0, reps: l ? l.reps : 10, rpe: null }); V.newSet = { ei: dnum(el), si: e.sets.length - 1 }; save(); render(); setTimeout(() => { V.newSet = null; }, 500); },
+  addSet: el => { pushUndo(curD()); const e = curWork().entries[dnum(el)], l = e.sets[e.sets.length - 1]; e.sets.push(S.settings.prefill === 'blank' ? { kg: 0, reps: 0, rpe: null } : { kg: l ? l.kg : 0, reps: l ? l.reps : S.settings.defReps, rpe: null }); V.newSet = { ei: dnum(el), si: e.sets.length - 1 }; save(); render(); setTimeout(() => { V.newSet = null; }, 500); },
   delSet: el => { pushUndo(curD()); const e = curWork().entries[dnum(el)]; if (e.sets.length > 1) { e.sets.pop(); save(); render(); } },
   delEntry: el => { V.delAsk = dnum(el); render(); },
   undo: () => doUndo(),
@@ -394,6 +394,7 @@ const C = {
   volGoal: el => { S.settings.volGoal = clamp(Math.round(num(el.value)), 0, 1000000); save(); render(); },
   heroSlot: el => { const i = parseInt(el.dataset.k, 10), h = S.settings.hero, v = el.value, j = h.indexOf(v); if (j >= 0 && j !== i) h[j] = h[i]; h[i] = v; save(); render(); },
   rmex: el => { V.rmex = el.value; render(); },
+  defReps: el => { S.settings.defReps = clamp(Math.round(num(el.value)) || 10, 1, 100); save(); },
   prefill: el => { S.settings.prefill = el.value === 'blank' ? 'blank' : 'last'; save(); },
   weekGoal: el => { S.settings.weekGoal = parseInt(el.value, 10); save(); },
   ordShow: el => { const h = S.settings.homeHide, k = el.dataset.id, i = h.indexOf(k); if (el.checked) { if (i >= 0) h.splice(i, 1); } else if (i < 0) h.push(k); save(); },
@@ -420,7 +421,7 @@ function init() {
   const root = $('#root');
   root.addEventListener('click', ev => { unlockAudio(); const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return; const f = A[el.dataset.a]; if (f) { ev.preventDefault(); f(el, ev); } });
   root.addEventListener('input', ev => { const el = ev.target.closest('[data-i]'); if (el && I[el.dataset.i]) I[el.dataset.i](el); });
-  root.addEventListener('change', ev => { const rp = ev.target.closest('[data-i="reps"]'); if (rp) repsDone(dnum(rp), dsi(rp)); const el = ev.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el); });
+  root.addEventListener('change', ev => { const rp = ev.target.closest('[data-i="reps"]'); if (rp) { if (document.activeElement === rp) _focus = { sel: '[data-i=reps][data-ei="' + rp.dataset.ei + '"][data-si="' + rp.dataset.si + '"]', pos: 0 }; repsDone(dnum(rp), dsi(rp)); } const el = ev.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el); });
   root.addEventListener('focusin', ev => { const el = ev.target.closest('[data-i=kg],[data-i=reps],[data-c=rpe],[data-i=dur]'); if (el && curD()) pushUndo(curD()); });
   let sx = 0, sy = 0, st0 = 0;
   let lock = null; /* 左右スワイプが始まったら、その操作の間は縦スクロールを止める */

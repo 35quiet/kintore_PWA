@@ -7,7 +7,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 input,select{font:inherit;color:var(--tx)}
 #root{position:fixed;inset:0;max-width:640px;margin:0 auto;overflow:hidden}
 .main,.sheet{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
-.sheet{z-index:20;animation:up .3s cubic-bezier(.2,.9,.3,1)}
+.sheet{z-index:20}.sheet.in{animation:up .3s cubic-bezier(.2,.9,.3,1)}
 @keyframes up{from{transform:translateY(48px);opacity:0}to{transform:none;opacity:1}}
 .hd{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;min-height:calc(env(safe-area-inset-top) + 52px)}
 .hd .ht{flex:1;text-align:center;min-width:0}.hd .ht.l{text-align:left;padding-left:6px}.hd.home .ht{text-align:left;padding-left:6px}
@@ -316,3 +316,6 @@ input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and
 .fbb{display:flex;gap:4px;flex:none}.fbb .lnk{padding:8px 6px;font-size:13px}
 .fdb{scroll-margin-bottom:16px}
 .hbtn{grid-template-columns:1fr}.hbtn .btn.big{font-size:16px}
+.vsr{min-height:24px}.dfl{min-height:15px}
+.dfl{min-height:23px}
+.durc{display:flex;align-items:center;gap:8px}.durc label{flex:1;min-width:0}.durc .undo{margin-top:0;flex:none;white-space:nowrap;padding:8px 4px}

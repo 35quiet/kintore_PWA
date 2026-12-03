@@ -30,7 +30,7 @@ function defState() {
   return {
     v: 1, created: ymd(),
     settings: {
-      theme: 'auto', countRest: true, restAfter: 4, autoRest: 2, prefill: 'last',
+      theme: 'auto', countRest: true, restAfter: 4, autoRest: 2, defReps: 10, prefill: 'last',
       partColors: Object.assign({}, DEF_COLORS),
       proteinGoal: 120, targetWeight: 0, targetFat: 0,
       remindTime: '19:00', remindDays: [1,3,5], defaultRest: 120, themeColor: 'orange', weekGoal: 3, height: 0, hero: ['streak', 'goal', 'reco'], homeOrder: HOME_IDS.slice(), homeHide: [], volGoal: 0,
@@ -96,6 +96,7 @@ function fixState(x) {
   o.settings.volGoal = clamp(Math.round(num(o.settings.volGoal, 0)), 0, 1000000);
   o.settings.homeOrder = ho;
   o.settings.homeHide = Array.isArray(o.settings.homeHide) ? o.settings.homeHide.filter((k, i, a) => HOME_IDS.includes(k) && a.indexOf(k) === i) : [];
+  o.settings.defReps = clamp(Math.round(num(o.settings.defReps, 10)), 1, 100);
   o.settings.autoRest = clamp(Math.round(num(o.settings.autoRest, 2)), 0, 30);
   o.settings.restAfter = clamp(Math.round(num(o.settings.restAfter, 4)), 2, 10);
   o.settings.defaultRest = clamp(Math.round(num(o.settings.defaultRest, 120)), 15, 600);
@@ -330,7 +331,7 @@ function addEntry(d, exId, prefill) {
   let sets = [];
   const blank = S.settings.prefill === 'blank';
   if (prefill !== false && last) sets = last.sets.map(s => ({ kg: blank ? 0 : s.kg, reps: blank ? 0 : s.reps, rpe: null }));
-  if (!sets.length) sets = [1, 2, 3].map(() => blank ? { kg: 0, reps: 0, rpe: null } : { kg: ex && ex.type === 'wr' ? (last ? last.sets[0].kg : 20) : 0, reps: ex && ex.type === 'time' ? 60 : 10, rpe: null });
+  if (!sets.length) sets = [1, 2, 3].map(() => blank ? { kg: 0, reps: 0, rpe: null } : { kg: ex && ex.type === 'wr' ? (last ? last.sets[0].kg : 20) : 0, reps: ex && ex.type === 'time' ? 60 : S.settings.defReps, rpe: null });
   const e = { ex: exId, sets };
   w.entries.push(e); autoStart(d);
   return e;
