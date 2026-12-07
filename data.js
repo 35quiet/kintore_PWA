@@ -1,6 +1,6 @@
 'use strict';
 /* 筋トレ管理 PWA - 固定データ(種目・色・定数) */
-const VER = '3.2.6';
+const VER = '3.2.7';
 
 const PARTS = [['chest','胸'],['back','背中'],['sho','肩'],['arm','腕'],['leg','脚'],['abs','腹'],['full','全身']];
 const PN = Object.fromEntries(PARTS);
@@ -77,6 +77,7 @@ const BUILTIN = [];
   BUILTIN.push({id: 'add_bicepscurl', name: 'バイセップスカール', parts: ['arm'], equip: 'db', type: 'wr', rest: REST_EQ.db, custom: false});
   BUILTIN.push({id: 'add_reversecurl', name: 'リバースカール', parts: ['arm'], equip: 'bar', type: 'wr', rest: REST_EQ.bar, custom: false});
   BUILTIN.push({id: 'add_dbarmcurl', name: 'ダンベルアームカール', parts: ['arm'], equip: 'db', type: 'wr', rest: REST_EQ.db, custom: false});
+  BUILTIN.push({id: 'add_abcrunch', name: 'アブドミナルクランチ', parts: ['abs'], equip: 'bw', type: 'reps', rest: 45, custom: false});
 })();
 
 /* たんぱく質の目安量(g)。あくまで目安 */
